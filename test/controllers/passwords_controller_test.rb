@@ -60,6 +60,19 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
     assert_notice "doesn't match"
   end
 
+  test "update with a blank password changes nothing and keeps sessions" do
+    token = @user.password_reset_token
+    @user.sessions.create!
+
+    assert_no_changes -> { [ @user.reload.password_digest, @user.sessions.count ] } do
+      put password_path(token), params: { password: "", password_confirmation: "" }
+      assert_redirected_to edit_password_path(token)
+    end
+
+    follow_redirect!
+    assert_notice "Password can't be blank"
+  end
+
   test "update with a password that is too short" do
     token = @user.password_reset_token
     assert_no_changes -> { @user.reload.password_digest } do
