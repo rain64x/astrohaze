@@ -32,4 +32,12 @@ class MailSettingsTest < ActiveSupport::TestCase
     assert_equal "astrohaze@stars.example.org", MailSettings.from({ "APP_HOST" => "stars.example.org:8443" })
     assert_equal "Astrohaze <hi@example.org>", MailSettings.from({ "MAIL_FROM" => "Astrohaze <hi@example.org>" })
   end
+
+  test "APP_HOST pasted as an address is cut down to host and port" do
+    assert_equal "stars.example.org", MailSettings.host({ "APP_HOST" => "https://stars.example.org/" })
+    assert_equal "stars.example.org:8443", MailSettings.host({ "APP_HOST" => " HTTP://stars.example.org:8443/charts?x=1 " })
+    assert_equal "localhost", MailSettings.host({ "APP_HOST" => "https://" })
+    assert_equal "astrohaze@stars.example.org", MailSettings.from({ "APP_HOST" => "https://stars.example.org:8443/" })
+    assert_equal "astrohaze@[::1]", MailSettings.from({ "APP_HOST" => "[::1]:3000" })
+  end
 end

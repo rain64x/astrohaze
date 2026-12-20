@@ -5,7 +5,8 @@
 #   SMTP_USERNAME  and SMTP_PASSWORD: leave both out for a server that needs no login
 #   MAIL_FROM      the sender; default astrohaze@<the host in APP_HOST>
 #   APP_HOST       where people reach the site, used for links in mails; default localhost.
-#                  May include a port, e.g. localhost:3000
+#                  May include a port, e.g. localhost:3000. A pasted address such as
+#                  https://stars.example.org/ is cut down to stars.example.org
 #
 # Loaded by hand from config/application.rb, like EnvFlag, because it is needed before autoloading.
 module MailSettings
@@ -30,10 +31,11 @@ module MailSettings
   end
 
   def self.host(env = ENV)
-    env["APP_HOST"].to_s.strip.presence || "localhost"
+    # Only host and port are kept: a scheme or a path here would end up inside every mail link.
+    env["APP_HOST"].to_s.strip.sub(%r{\A[a-z][a-z0-9+.-]*://}i, "").sub(%r{/.*\z}m, "").presence || "localhost"
   end
 
   def self.from(env = ENV)
-    env["MAIL_FROM"].to_s.strip.presence || "astrohaze@#{host(env).split(":").first}"
+    env["MAIL_FROM"].to_s.strip.presence || "astrohaze@#{host(env).sub(/:\d+\z/, "")}"
   end
 end
