@@ -1,0 +1,32 @@
+require_relative "boot"
+require_relative "../lib/env_flag"
+
+require "rails/all"
+
+# Require the gems listed in Gemfile, including any gems
+# you've limited to :test, :development, or :production.
+Bundler.require(*Rails.groups)
+
+module Astrohaze
+  class Application < Rails::Application
+    # Initialize configuration defaults for originally generated Rails version.
+    config.load_defaults 8.1
+
+    # Please, add to the `ignore` list any other `lib` subdirectories that do
+    # not contain `.rb` files, or that should not be reloaded or eager loaded.
+    # Common ones are `templates`, `generators`, or `middleware`, for example.
+    config.autoload_lib(ignore: %w[assets tasks])
+
+    # Configuration for the application, engines, and railties goes here.
+    #
+    # These settings can be overridden in specific environments using the files
+    # in config/environments, which are processed later.
+    #
+    # config.time_zone = "Central Time (US & Canada)"
+    # config.eager_load_paths << Rails.root.join("extras")
+
+    # Self-hosters can close registration with ALLOW_SIGNUPS=false once their own accounts exist.
+    # A value that is neither on nor off stops the boot, so a typo can't leave registration open.
+    config.x.allow_signups = EnvFlag.fetch("ALLOW_SIGNUPS", default: true)
+  end
+end

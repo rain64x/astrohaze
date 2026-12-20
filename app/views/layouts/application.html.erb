@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="nightsky">
+  <head>
+    <title><%= content_for(:title) || "Astrohaze" %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="application-name" content="Astrohaze">
+    <meta name="mobile-web-app-capable" content="yes">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+
+    <%# Apply the saved theme before first paint, so the page doesn't flash the wrong colours. %>
+    <%= javascript_tag nonce: true do %>
+      try {
+        var theme = localStorage.getItem("theme");
+        if (theme === "light" || theme === "nightsky") document.documentElement.dataset.theme = theme;
+      } catch (e) {}
+    <% end %>
+
+    <%= yield :head %>
+
+    <%# Enable PWA manifest for installable apps (make sure to enable in config/routes.rb too!) %>
+    <%#= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
+
+    <link rel="icon" href="/icon.png" type="image/png">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icon.png">
+
+    <%# Includes all stylesheet files in app/assets/stylesheets %>
+    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <body class="min-h-screen flex flex-col bg-base-100 text-base-content" data-controller="theme">
+    <%= render "shared/navbar" %>
+    <%= render "shared/flash" %>
+
+    <main class="container mx-auto flex-1 px-4 py-6">
+      <%= yield %>
+    </main>
+
+    <%= render "shared/footer" %>
+  </body>
+</html>

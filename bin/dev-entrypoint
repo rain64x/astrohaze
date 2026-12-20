@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Entrypoint of the dev container: make sure gems are installed, then run the command.
+set -euo pipefail
+
+bundle check >/dev/null 2>&1 || bundle install
+
+exec "$@"

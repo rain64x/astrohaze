@@ -1,0 +1,40 @@
+<section class="hero py-10 sm:py-16">
+  <div class="hero-content flex-col lg:flex-row-reverse gap-10">
+    <%= render "shared/sample_chart" %>
+    <div class="max-w-xl">
+      <h1 class="text-4xl sm:text-5xl font-bold leading-tight">Your Vedic birth chart, on your own server</h1>
+      <p class="py-6 text-base-content/80">
+        Astrohaze calculates sidereal charts with the Swiss Ephemeris: planets, houses, nakshatras,
+        Vimshottari dashas, yogas and divisional charts. Add an AI model if you want written readings.
+      </p>
+      <% if authenticated? %>
+        <p class="text-base-content/70">You're signed in. Charts are coming in the next release of this rewrite.</p>
+      <% elsif signups_allowed? %>
+        <%= link_to "Create your chart", new_registration_path, class: "btn btn-primary" %>
+      <% else %>
+        <%= link_to "Sign in", new_session_path, class: "btn btn-primary" %>
+      <% end %>
+    </div>
+  </div>
+</section>
+
+<section id="features" class="grid gap-4 sm:grid-cols-3 pb-12" aria-label="Features">
+  <div class="card bg-base-200 border border-base-content/10">
+    <div class="card-body">
+      <h2 class="card-title">Accurate charts</h2>
+      <p>Lahiri sidereal positions for the nine grahas and the Ascendant, with whole-sign houses and retrograde status.</p>
+    </div>
+  </div>
+  <div class="card bg-base-200 border border-base-content/10">
+    <div class="card-body">
+      <h2 class="card-title">Dashas and yogas</h2>
+      <p>Vimshottari periods down to antardashas, classical yogas, and divisional charts from D7 to D60.</p>
+    </div>
+  </div>
+  <div class="card bg-base-200 border border-base-content/10">
+    <div class="card-body">
+      <h2 class="card-title">Yours to run</h2>
+      <p>Free software you host yourself. Readings are optional and work with a local model or Claude.</p>
+    </div>
+  </div>
+</section>

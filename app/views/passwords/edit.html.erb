@@ -1,0 +1,22 @@
+<% content_for :title, "New password · Astrohaze" %>
+
+<div class="mx-auto w-full max-w-md">
+  <div class="card bg-base-200 border border-base-content/10">
+    <div class="card-body">
+      <h1 class="card-title text-2xl">Update your password</h1>
+
+      <%= form_with url: password_path(params[:token]), method: :put do |form| %>
+        <fieldset class="fieldset">
+          <%= form.label :password, "New password", class: "label" %>
+          <%= form.password_field :password, required: true, autofocus: true, autocomplete: "new-password", minlength: 8, maxlength: 72, class: "input w-full", aria: { describedby: "password_hint" } %>
+          <p id="password_hint" class="label">At least 8 characters.</p>
+
+          <%= form.label :password_confirmation, "Repeat new password", class: "label" %>
+          <%= form.password_field :password_confirmation, required: true, autocomplete: "new-password", maxlength: 72, class: "input w-full" %>
+
+          <%= form.submit "Save", class: "btn btn-primary mt-4" %>
+        </fieldset>
+      <% end %>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,50 @@
+# Development environment. Start the site with:
+#   docker compose -f compose.dev.yml up
+# The container runs as uid and gid 1000 unless told otherwise. If yours differ (check with `id`), use:
+#   HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose -f compose.dev.yml up
+# Run one-off commands (tests, generators, linters) with bin/d, for example:
+#   bin/d bin/rails test
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    # The Tailwind watcher exits when it has no terminal, and foreman then stops the server too.
+    tty: true
+    stdin_open: true
+    # Only this machine can reach the site. To open it from another device on your network, start
+    # with DEV_BIND=0.0.0.0.
+    ports:
+      - "${DEV_BIND:-127.0.0.1}:3000:3000"
+    environment:
+      # libpq reads these, so config/database.yml needs no host or password. DATABASE_URL is
+      # avoided on purpose: with it set, Rails skips creating the test database in development.
+      PGHOST: db
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      BINDING: 0.0.0.0
+      # App settings are passed through from your shell, e.g. ALLOW_SIGNUPS=false docker compose -f compose.dev.yml up
+      ALLOW_SIGNUPS: ${ALLOW_SIGNUPS:-true}
+    volumes:
+      - .:/astrohaze
+      - bundle:/bundle
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  bundle:
+  pgdata:
