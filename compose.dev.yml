@@ -4,6 +4,10 @@
 #   HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose -f compose.dev.yml up
 # Run one-off commands (tests, generators, linters) with bin/d, for example:
 #   bin/d bin/rails test
+# Its own project name, so it never shares containers or volumes with docker-compose.yml (the
+# self-hosting setup), which would otherwise use the same names.
+name: astrohaze-dev
+
 services:
   web:
     build:

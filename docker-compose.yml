@@ -1,0 +1,72 @@
+# Run Astrohaze on your own machine:
+#   cp .env.example .env
+#   docker compose up -d
+# Then open http://localhost:3000. Settings live in .env; README.md has the full guide.
+#
+# With a local AI model as well (pulls the model on first start):
+#   docker compose --profile ollama up -d
+services:
+  web:
+    build: .
+    image: astrohaze
+    restart: unless-stopped
+    ports:
+      - "${HOST_PORT:-3000}:80"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgres://astrohaze:${POSTGRES_PASSWORD:-astrohaze}@db/astrohaze
+      # Plain HTTP unless you say otherwise. Set FORCE_SSL=true in .env once a proxy serves HTTPS.
+      FORCE_SSL: ${FORCE_SSL:-false}
+    volumes:
+      # Holds the generated SECRET_KEY_BASE, so sign-ins survive restarts and updates.
+      - storage:/rails/storage
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost/up"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: astrohaze
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-astrohaze}
+      POSTGRES_DB: astrohaze
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "astrohaze", "-d", "astrohaze"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Optional: a local AI model. Only started with --profile ollama.
+  ollama:
+    profiles: ["ollama"]
+    image: ollama/ollama
+    restart: unless-stopped
+    volumes:
+      - ollama:/root/.ollama
+
+  # Downloads the model once, then exits.
+  ollama-pull:
+    profiles: ["ollama"]
+    image: ollama/ollama
+    restart: "no"
+    depends_on:
+      - ollama
+    environment:
+      OLLAMA_HOST: ollama:11434
+    entrypoint: ["ollama", "pull", "${OLLAMA_MODEL:-llama3.2}"]
+
+volumes:
+  storage:
+  pgdata:
+  ollama:
