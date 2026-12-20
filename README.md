@@ -52,10 +52,20 @@ Database changes are applied when the new version starts.
 ### Backup
 
 ```sh
-docker compose exec db pg_dump -U astrohaze astrohaze > astrohaze-backup.sql
+docker compose exec -T db pg_dump -U astrohaze --clean --if-exists astrohaze > astrohaze-backup.sql
 ```
 
-Everything worth keeping is in the database. To restore into a fresh install, stop the app with `docker compose stop web`, then run `docker compose exec -T db psql -U astrohaze astrohaze < astrohaze-backup.sql` and `docker compose start web`.
+Everything worth keeping is in the database. The secret that signs the sign-in cookies is not in the backup; on a new machine a fresh one is generated, and everyone simply signs in again.
+
+To restore, on the same machine or on a fresh install that has been started once:
+
+```sh
+docker compose stop web
+docker compose exec -T db psql -U astrohaze -v ON_ERROR_STOP=1 astrohaze < astrohaze-backup.sql
+docker compose start web
+```
+
+The restore replaces what is in the database with the contents of the backup.
 
 ### A local AI model (optional)
 
