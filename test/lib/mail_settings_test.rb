@@ -12,7 +12,7 @@ class MailSettingsTest < ActiveSupport::TestCase
       MailSettings.smtp({ "SMTP_ADDRESS" => " smtp.example.com " }))
   end
 
-  test "smtp settings take the port and login when given" do
+  test "smtp settings take the port and login when given, and a login requires STARTTLS" do
     settings = MailSettings.smtp({ "SMTP_ADDRESS" => "smtp.example.com", "SMTP_PORT" => "2525",
       "SMTP_USERNAME" => "me", "SMTP_PASSWORD" => "secret" })
 
@@ -20,10 +20,24 @@ class MailSettingsTest < ActiveSupport::TestCase
     assert_equal "me", settings[:user_name]
     assert_equal "secret", settings[:password]
     assert_equal :plain, settings[:authentication]
+    assert_equal :always, settings[:enable_starttls]
+    assert_not settings.key?(:enable_starttls_auto)
   end
 
-  test "a port that is not a number is refused" do
-    assert_raises(ArgumentError) { MailSettings.smtp({ "SMTP_ADDRESS" => "smtp.example.com", "SMTP_PORT" => "smtp" }) }
+  test "port 465 uses implicit TLS instead of STARTTLS" do
+    settings = MailSettings.smtp({ "SMTP_ADDRESS" => "smtp.example.com", "SMTP_PORT" => "465",
+      "SMTP_USERNAME" => "me", "SMTP_PASSWORD" => "secret" })
+
+    assert_equal true, settings[:tls]
+    assert_not settings.key?(:enable_starttls)
+    assert_not settings.key?(:enable_starttls_auto)
+  end
+
+  test "a port that is not a number is refused, naming the setting" do
+    error = assert_raises(MailSettings::InvalidValue) do
+      MailSettings.smtp({ "SMTP_ADDRESS" => "smtp.example.com", "SMTP_PORT" => "smtp" })
+    end
+    assert_match "SMTP_PORT", error.message
   end
 
   test "host and sender come from APP_HOST and MAIL_FROM, with defaults" do
