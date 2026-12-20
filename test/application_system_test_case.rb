@@ -6,9 +6,8 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
 
   # Capybara 3.40 resets Chrome with a DevTools call that current Chrome rejects ("* is not a valid URL").
   # Giving the two storage options different values makes it clear localStorage with JavaScript instead.
-  RESET_OPTIONS = { clear_local_storage: true, clear_session_storage: false }.freeze
-
-  driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1400 ], options: RESET_OPTIONS do |options|
+  driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1400 ],
+    options: { clear_local_storage: true, clear_session_storage: false } do |options|
     # Needed to run Chrome inside a container.
     options.add_argument("--no-sandbox")
     options.add_argument("--disable-dev-shm-usage")
