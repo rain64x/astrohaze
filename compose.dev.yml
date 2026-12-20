@@ -20,6 +20,8 @@ services:
       PGUSER: postgres
       PGPASSWORD: postgres
       BINDING: 0.0.0.0
+      # App settings are passed through from your shell, e.g. ALLOW_SIGNUPS=false docker compose -f compose.dev.yml up
+      ALLOW_SIGNUPS: ${ALLOW_SIGNUPS:-true}
     volumes:
       - .:/astrohaze
       - bundle:/bundle
