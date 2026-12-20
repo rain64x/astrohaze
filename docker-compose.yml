@@ -19,7 +19,8 @@ services:
     restart: unless-stopped
     logging: *logging
     ports:
-      - "${HOST_PORT:-3000}:80"
+      # Every device on the network can reach the site, unless HOST_BIND in .env says otherwise.
+      - "${HOST_BIND:+${HOST_BIND}:}${HOST_PORT:-3000}:80"
     env_file:
       - path: .env
         required: false

@@ -36,7 +36,7 @@ docker compose exec web bin/rails runner 'User.find_by!(email_address: "you@exam
 
 ### HTTPS and a real domain
 
-Out of the box the site speaks plain HTTP, which is fine on a home network. To put it on the internet, run a reverse proxy that handles HTTPS in front of it, such as [Caddy](https://caddyserver.com/docs/quick-starts/reverse-proxy) or a [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/), pointing at port 3000. Then set `FORCE_SSL=true` and `APP_HOST=your.domain` in `.env` and run `docker compose up -d`.
+Out of the box the site speaks plain HTTP, which is fine on a home network. To put it on the internet, run a reverse proxy that handles HTTPS in front of it, such as [Caddy](https://caddyserver.com/docs/quick-starts/reverse-proxy) or a [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/), pointing at port 3000. Then set `FORCE_SSL=true` and `APP_HOST=your.domain` in `.env` and run `docker compose up -d`. If the proxy runs on the same machine, also set `HOST_BIND=127.0.0.1`, so the plain HTTP port is no longer open to the network.
 
 Do not set `FORCE_SSL=true` while you still use `http://`: signing in stops working, because the browser will not send the sign-in cookie over plain HTTP.
 
