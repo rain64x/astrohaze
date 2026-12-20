@@ -1,0 +1,9 @@
+<div id="flash" class="toast toast-top toast-end z-50" aria-live="polite">
+  <% flash.each do |key, message| %>
+    <% next if message.blank? %>
+    <div class="alert <%= flash_alert_class(key) %> shadow-lg" role="status" data-controller="flash">
+      <span><%= message %></span>
+      <button type="button" class="btn btn-ghost btn-xs btn-circle" aria-label="Dismiss" data-action="flash#dismiss">✕</button>
+    </div>
+  <% end %>
+</div>
