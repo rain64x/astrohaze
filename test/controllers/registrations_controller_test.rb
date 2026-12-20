@@ -49,17 +49,21 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
     assert_not_equal 999_999, User.find_by!(email_address: "new@example.com").id
   end
 
-  test "sign-up is rate limited per address" do
-    5.times do |i|
-      post registration_path, params: { user: VALID.merge(email_address: "user#{i}@example.com") }
+  test "sign-up is rate limited per address, counting failed attempts too" do
+    9.times do |i|
+      post registration_path, params: { user: VALID.merge(email_address: "user#{i}@example.com", password_confirmation: "typo") }
+    end
+
+    assert_difference -> { User.count }, 1 do
+      post registration_path, params: { user: VALID.merge(email_address: "tenth@example.com") }
     end
 
     assert_no_difference -> { User.count } do
-      post registration_path, params: { user: VALID.merge(email_address: "user6@example.com") }
+      post registration_path, params: { user: VALID.merge(email_address: "eleventh@example.com") }
     end
     assert_redirected_to new_registration_path
     follow_redirect!
-    assert_select "#flash .alert-error", /Too many sign-ups/
+    assert_select "#flash .alert-error", /Too many sign-up attempts/
   end
 
   test "with sign-ups closed, the form and create redirect to sign in" do

@@ -1,8 +1,9 @@
 class RegistrationsController < ApplicationController
   allow_unauthenticated_access
   before_action :require_open_signups
-  rate_limit to: 5, within: 1.hour, only: :create,
-    with: -> { redirect_to new_registration_path, alert: "Too many sign-ups from this address. Try again later." }
+  # Every submit counts, including ones that fail validation, so the limit leaves room for typos.
+  rate_limit to: 10, within: 1.hour, only: :create,
+    with: -> { redirect_to new_registration_path, alert: "Too many sign-up attempts from this address. Try again later." }
 
   def new
     @user = User.new
