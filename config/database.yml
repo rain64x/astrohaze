@@ -87,5 +87,6 @@ test:
 production:
   <<: *default
   # One database holds the app's tables and those of Solid Queue, Solid Cache and Solid Cable.
-  # The connection comes from DATABASE_URL, or from libpq's PGHOST, PGUSER and PGPASSWORD.
-  database: astrohaze_production
+  # The connection comes from DATABASE_URL, or from libpq's PGHOST, PGUSER, PGPASSWORD and
+  # PGDATABASE (docker-compose.yml uses those).
+  database: <%= ENV["PGDATABASE"].presence || "astrohaze_production" %>

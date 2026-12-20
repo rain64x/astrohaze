@@ -16,7 +16,12 @@ services:
       - path: .env
         required: false
     environment:
-      DATABASE_URL: postgres://astrohaze:${POSTGRES_PASSWORD:-astrohaze}@db/astrohaze
+      # The database connection. Given piece by piece, not as a DATABASE_URL, so that any
+      # character is allowed in the password.
+      PGHOST: db
+      PGUSER: astrohaze
+      PGPASSWORD: ${POSTGRES_PASSWORD:-astrohaze}
+      PGDATABASE: astrohaze
       # Plain HTTP unless you say otherwise. Set FORCE_SSL=true in .env once a proxy serves HTTPS.
       FORCE_SSL: ${FORCE_SSL:-false}
     volumes:
