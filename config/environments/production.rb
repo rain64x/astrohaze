@@ -52,21 +52,19 @@ Rails.application.configure do
   # Replace the default in-process and non-durable queuing backend for Active Job.
   config.active_job.queue_adapter = :solid_queue
 
-  # Ignore bad email addresses and do not raise email delivery errors.
-  # Set this to true and configure the email server for immediate delivery to raise delivery errors.
-  # config.action_mailer.raise_delivery_errors = false
+  # Links in mails point at APP_HOST, never at the host a request came in on.
+  config.action_mailer.default_url_options = { host: MailSettings.host, protocol: config.force_ssl ? "https" : "http" }
 
-  # Set host to be used by links generated in mailer templates.
-  config.action_mailer.default_url_options = { host: "example.com" }
-
-  # Specify outgoing SMTP server. Remember to add smtp/* credentials via bin/rails credentials:edit.
-  # config.action_mailer.smtp_settings = {
-  #   user_name: Rails.application.credentials.dig(:smtp, :user_name),
-  #   password: Rails.application.credentials.dig(:smtp, :password),
-  #   address: "smtp.example.com",
-  #   port: 587,
-  #   authentication: :plain
-  # }
+  # Mail is optional (see lib/mail_settings.rb). With SMTP_ADDRESS set, mails go out through that
+  # server and a failed delivery is an error, so the job is retried and shows up in the log.
+  # Without it nothing is sent, and the password reset pages are switched off.
+  if MailSettings.configured?
+    config.action_mailer.delivery_method = :smtp
+    config.action_mailer.smtp_settings = MailSettings.smtp
+    config.action_mailer.raise_delivery_errors = true
+  else
+    config.action_mailer.perform_deliveries = false
+  end
 
   # Enable locale fallbacks for I18n (makes lookups for any locale fall back to
   # the I18n.default_locale when a translation cannot be found).

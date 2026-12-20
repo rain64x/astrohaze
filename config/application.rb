@@ -1,5 +1,6 @@
 require_relative "boot"
 require_relative "../lib/env_flag"
+require_relative "../lib/mail_settings"
 
 require "rails/all"
 
@@ -28,5 +29,10 @@ module Astrohaze
     # Self-hosters can close registration with ALLOW_SIGNUPS=false once their own accounts exist.
     # A value that is neither on nor off stops the boot, so a typo can't leave registration open.
     config.x.allow_signups = EnvFlag.fetch("ALLOW_SIGNUPS", default: true)
+
+    # Password reset needs mail. It is on when SMTP_ADDRESS is set (see lib/mail_settings.rb);
+    # development and test switch it on in their own files.
+    config.x.mail_configured = MailSettings.configured?
+    config.action_mailer.default_options = { from: MailSettings.from }
   end
 end

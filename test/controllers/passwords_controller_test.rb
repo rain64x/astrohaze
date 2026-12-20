@@ -84,6 +84,27 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
     assert_notice "Password is too short"
   end
 
+  test "without mail, the reset pages redirect to sign in and send nothing" do
+    with_mail(false) do
+      get new_password_path
+      assert_redirected_to new_session_path
+
+      post passwords_path, params: { email_address: @user.email_address }
+      assert_enqueued_emails 0
+      assert_redirected_to new_session_path
+      follow_redirect!
+      assert_select "#flash .alert-error", /not set up on this server/
+
+      assert_no_changes -> { @user.reload.password_digest } do
+        put password_path(@user.password_reset_token), params: { password: "new-password", password_confirmation: "new-password" }
+      end
+    end
+  end
+
+  test "the reset mail comes from the configured sender" do
+    assert_equal [ MailSettings.from ], PasswordsMailer.reset(@user).from
+  end
+
   private
     def assert_notice(text)
       assert_select "div", /#{text}/
