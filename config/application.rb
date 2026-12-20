@@ -1,4 +1,5 @@
 require_relative "boot"
+require_relative "../lib/env_flag"
 
 require "rails/all"
 
@@ -25,6 +26,7 @@ module Astrohaze
     # config.eager_load_paths << Rails.root.join("extras")
 
     # Self-hosters can close registration with ALLOW_SIGNUPS=false once their own accounts exist.
-    config.x.allow_signups = ActiveModel::Type::Boolean.new.cast(ENV.fetch("ALLOW_SIGNUPS", "true"))
+    # A value that is neither on nor off stops the boot, so a typo can't leave registration open.
+    config.x.allow_signups = EnvFlag.fetch("ALLOW_SIGNUPS", default: true)
   end
 end
