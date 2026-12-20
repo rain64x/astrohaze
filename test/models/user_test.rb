@@ -13,6 +13,14 @@ class UserTest < ActiveSupport::TestCase
     assert User.new(email_address: "fresh@example.com", password: "starlight1").valid?
   end
 
+  test "refuses an email address longer than 254 characters" do
+    user = User.new(email_address: "#{"a" * 243}@example.com", password: "starlight1")
+
+    assert_not user.valid?
+    assert_includes user.errors[:email_address], "is too long (maximum is 254 characters)"
+    assert User.new(email_address: "#{"a" * 242}@example.com", password: "starlight1").valid?
+  end
+
   test "requires a password of at least 8 characters" do
     user = User.new(email_address: "fresh@example.com", password: "seven77")
 
