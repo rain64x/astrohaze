@@ -8,6 +8,9 @@ services:
       context: .
       dockerfile: Dockerfile.dev
     user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    # The Tailwind watcher exits when it has no terminal, and foreman then stops the server too.
+    tty: true
+    stdin_open: true
     ports:
       - "3000:3000"
     environment:
