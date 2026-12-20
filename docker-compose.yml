@@ -59,14 +59,21 @@ services:
     restart: unless-stopped
     volumes:
       - ollama:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
 
-  # Downloads the model once, then exits.
+  # Downloads the model once, then exits. Waits for the server, and tries again if the download fails.
   ollama-pull:
     profiles: ["ollama"]
     image: ollama/ollama
-    restart: "no"
+    restart: on-failure
     depends_on:
-      - ollama
+      ollama:
+        condition: service_healthy
     environment:
       OLLAMA_HOST: ollama:11434
     entrypoint: ["ollama", "pull", "${OLLAMA_MODEL:-llama3.2}"]
