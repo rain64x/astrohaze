@@ -1,5 +1,17 @@
 #!/bin/bash -e
 
+# Rails signs cookies with SECRET_KEY_BASE. If none is given, make one on first boot and keep it in
+# the storage volume, so sessions survive restarts and nobody has to invent a secret by hand.
+if [ -z "${SECRET_KEY_BASE:-}" ]; then
+  key_file="${SECRET_KEY_BASE_FILE:-/rails/storage/secret_key_base}"
+  if [ ! -s "$key_file" ]; then
+    (umask 077 && ruby -rsecurerandom -e 'print SecureRandom.hex(64)' > "$key_file")
+    echo "Generated a new SECRET_KEY_BASE in $key_file"
+  fi
+  SECRET_KEY_BASE="$(cat "$key_file")"
+  export SECRET_KEY_BASE
+fi
+
 # If running the rails server then create or migrate existing database
 if [ "${@: -2:1}" == "./bin/rails" ] && [ "${@: -1:1}" == "server" ]; then
   ./bin/rails db:prepare

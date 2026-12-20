@@ -24,14 +24,14 @@ Rails.application.configure do
   # Store uploaded files on the local file system (see config/storage.yml for options).
   config.active_storage.service = :local
 
-  # Assume all access to the app is happening through a SSL-terminating reverse proxy.
-  # config.assume_ssl = true
+  # HTTPS is expected unless FORCE_SSL=false: every request is assumed to have arrived through a
+  # reverse proxy that ends TLS, cookies are marked secure and browsers are told to use HTTPS only.
+  # Over plain HTTP that breaks sign-in, because the browser drops the secure cookie. So set
+  # FORCE_SSL=false to serve plain HTTP, for example on a home network without a proxy.
+  config.assume_ssl = config.force_ssl = EnvFlag.fetch("FORCE_SSL", default: true)
 
-  # Force all access to the app over SSL, use Strict-Transport-Security, and use secure cookies.
-  # config.force_ssl = true
-
-  # Skip http-to-https redirect for the default health check endpoint.
-  # config.ssl_options = { redirect: { exclude: ->(request) { request.path == "/up" } } }
+  # The health check answers on plain HTTP, so Docker can reach it inside the container.
+  config.ssl_options = { redirect: { exclude: ->(request) { request.path == "/up" } } }
 
   # Log to STDOUT with the current request id as a default log tag.
   config.log_tags = [ :request_id ]
@@ -51,7 +51,6 @@ Rails.application.configure do
 
   # Replace the default in-process and non-durable queuing backend for Active Job.
   config.active_job.queue_adapter = :solid_queue
-  config.solid_queue.connects_to = { database: { writing: :queue } }
 
   # Ignore bad email addresses and do not raise email delivery errors.
   # Set this to true and configure the email server for immediate delivery to raise delivery errors.
