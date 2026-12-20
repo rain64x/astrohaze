@@ -16,7 +16,7 @@ class PagesControllerTest < ActionDispatch::IntegrationTest
   test "home shows no toast when there is no flash message" do
     get root_url
 
-    assert_select "#flash"
+    assert_select "#flash.top-16", true, "the toast area must sit below the navbar, or it covers the Sign out button"
     assert_select "#flash .alert", count: 0
   end
 end

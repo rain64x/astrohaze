@@ -1,4 +1,4 @@
-<div id="flash" class="toast toast-top toast-end z-50" aria-live="polite">
+<div id="flash" class="toast toast-top toast-end top-16 z-50" aria-live="polite">
   <% flash.each do |key, message| %>
     <% next if message.blank? %>
     <div class="alert <%= flash_alert_class(key) %> shadow-lg" role="status" data-controller="flash">
