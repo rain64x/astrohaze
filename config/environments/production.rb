@@ -62,7 +62,7 @@ Rails.application.configure do
   config.action_mailer.default_url_options = { host: MailSettings.host, protocol: config.force_ssl ? "https" : "http" }
 
   # Mail is optional (see lib/mail_settings.rb). With SMTP_ADDRESS set, mails go out through that
-  # server and a failed delivery is an error, so the job is retried and shows up in the log.
+  # server and a failed delivery is an error, so it shows up in the log instead of passing silently.
   # Without it nothing is sent, and the password reset pages are switched off.
   if MailSettings.configured?
     config.action_mailer.delivery_method = :smtp
