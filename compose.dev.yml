@@ -11,7 +11,11 @@ services:
     ports:
       - "3000:3000"
     environment:
-      DATABASE_URL: postgres://postgres:postgres@db:5432
+      # libpq reads these, so config/database.yml needs no host or password. DATABASE_URL is
+      # avoided on purpose: with it set, Rails skips creating the test database in development.
+      PGHOST: db
+      PGUSER: postgres
+      PGPASSWORD: postgres
       BINDING: 0.0.0.0
     volumes:
       - .:/astrohaze
