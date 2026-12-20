@@ -20,6 +20,7 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
     assert cookies[:session_id]
     follow_redirect!
     assert_select "#flash .alert-success", /Welcome/
+    assert_select "#flash .alert[data-turbo-temporary]", true, "a toast must not come back from Turbo's page cache"
     assert_select "header", /new@example.com/
   end
 
