@@ -9,6 +9,7 @@
 
 # Ignore all environment files.
 /.env*
+!/.env.example
 
 # Ignore all logfiles and tempfiles.
 /log/*
@@ -36,3 +37,6 @@
 
 /app/assets/builds/*
 !/app/assets/builds/.keep
+
+# Local database dumps written by bin/backup.
+/backups/

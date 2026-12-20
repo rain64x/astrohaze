@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Run a command in the dev container: bin/d bin/rails test
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+# Files created in the container should belong to you, not root.
+export HOST_UID="${HOST_UID:-$(id -u)}"
+export HOST_GID="${HOST_GID:-$(id -g)}"
+
+# No TTY when stdin is not a terminal (CI, pipes).
+tty_flag=()
+[ -t 0 ] || tty_flag=(-T)
+
+exec docker compose -f compose.dev.yml run --rm "${tty_flag[@]}" web "$@"
