@@ -5,11 +5,19 @@
 #
 # With a local AI model as well (pulls the model on first start):
 #   docker compose --profile ollama up -d
+# Docker keeps everything the services print. Cap it, so the logs cannot fill the disk.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
 services:
   web:
     build: .
     image: astrohaze
     restart: unless-stopped
+    logging: *logging
     ports:
       - "${HOST_PORT:-3000}:80"
     env_file:
@@ -40,6 +48,7 @@ services:
   db:
     image: postgres:17-alpine
     restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_USER: astrohaze
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-astrohaze}
@@ -57,6 +66,7 @@ services:
     profiles: ["ollama"]
     image: ollama/ollama
     restart: unless-stopped
+    logging: *logging
     volumes:
       - ollama:/root/.ollama
     healthcheck:
