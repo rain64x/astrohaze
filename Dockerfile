@@ -76,6 +76,10 @@ COPY --chown=rails:rails --from=build /rails /rails
 # Entrypoint makes sure there is a SECRET_KEY_BASE and prepares the database.
 ENTRYPOINT ["/rails/bin/docker-entrypoint"]
 
+# Docker marks the container healthy once the app answers. docker-compose.yml relies on this.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --start-interval=5s --retries=3 \
+  CMD curl -fsS http://localhost/up || exit 1
+
 # Start server via Thruster by default, this can be overwritten at runtime
 EXPOSE 80
 CMD ["./bin/thrust", "./bin/rails", "server"]
