@@ -1,5 +1,7 @@
 # Development environment. Start the site with:
 #   docker compose -f compose.dev.yml up
+# The container runs as uid and gid 1000 unless told otherwise. If yours differ (check with `id`), use:
+#   HOST_UID=$(id -u) HOST_GID=$(id -g) docker compose -f compose.dev.yml up
 # Run one-off commands (tests, generators, linters) with bin/d, for example:
 #   bin/d bin/rails test
 services:
@@ -11,8 +13,10 @@ services:
     # The Tailwind watcher exits when it has no terminal, and foreman then stops the server too.
     tty: true
     stdin_open: true
+    # Only this machine can reach the site. To open it from another device on your network, start
+    # with DEV_BIND=0.0.0.0.
     ports:
-      - "3000:3000"
+      - "${DEV_BIND:-127.0.0.1}:3000:3000"
     environment:
       # libpq reads these, so config/database.yml needs no host or password. DATABASE_URL is
       # avoided on purpose: with it set, Rails skips creating the test database in development.
