@@ -23,5 +23,8 @@ module Astrohaze
     #
     # config.time_zone = "Central Time (US & Canada)"
     # config.eager_load_paths << Rails.root.join("extras")
+
+    # Self-hosters can close registration with ALLOW_SIGNUPS=false once their own accounts exist.
+    config.x.allow_signups = ActiveModel::Type::Boolean.new.cast(ENV.fetch("ALLOW_SIGNUPS", "true"))
   end
 end

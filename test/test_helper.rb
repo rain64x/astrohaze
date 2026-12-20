@@ -11,6 +11,16 @@ module ActiveSupport
     # Setup all fixtures in test/fixtures/*.yml for all tests in alphabetical order.
     fixtures :all
 
-    # Add more helper methods to be used by all tests here...
+    # Rate limits are counted in the cache; start every test from zero.
+    setup { Rails.cache.clear }
+
+    # Run the block with sign-ups switched on or off, then restore the setting.
+    def with_signups(allowed)
+      original = Rails.configuration.x.allow_signups
+      Rails.configuration.x.allow_signups = allowed
+      yield
+    ensure
+      Rails.configuration.x.allow_signups = original
+    end
   end
 end

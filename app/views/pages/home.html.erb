@@ -7,7 +7,13 @@
         Astrohaze calculates sidereal charts with the Swiss Ephemeris: planets, houses, nakshatras,
         Vimshottari dashas, yogas and divisional charts. Add an AI model if you want written readings.
       </p>
-      <a href="#features" class="btn btn-primary">Create your chart</a>
+      <% if authenticated? %>
+        <p class="text-base-content/70">You're signed in. Charts are coming in the next release of this rewrite.</p>
+      <% elsif signups_allowed? %>
+        <%= link_to "Create your chart", new_registration_path, class: "btn btn-primary" %>
+      <% else %>
+        <%= link_to "Sign in", new_session_path, class: "btn btn-primary" %>
+      <% end %>
     </div>
   </div>
 </section>

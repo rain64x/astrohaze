@@ -6,7 +6,15 @@
       <% end %>
     </div>
     <nav class="flex items-center gap-1" aria-label="Main">
-      <%= yield :nav_links %>
+      <% if authenticated? %>
+        <span class="hidden sm:inline px-2 text-sm text-base-content/70"><%= Current.user.email_address %></span>
+        <%= button_to "Sign out", session_path, method: :delete, class: "btn btn-ghost btn-sm" %>
+      <% else %>
+        <%= link_to "Sign in", new_session_path, class: "btn btn-ghost btn-sm" %>
+        <% if signups_allowed? %>
+          <%= link_to "Sign up", new_registration_path, class: "btn btn-primary btn-sm" %>
+        <% end %>
+      <% end %>
       <button type="button" class="btn btn-ghost btn-circle swap swap-rotate"
               aria-label="Switch between dark and light theme" aria-pressed="false"
               data-theme-target="toggle" data-action="theme#toggle">
