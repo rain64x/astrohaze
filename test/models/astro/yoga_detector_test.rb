@@ -29,13 +29,43 @@ class Astro::YogaDetectorTest < ActiveSupport::TestCase
     Astro::YogaDetector.new(Astro::RasiChart.new(julian_day: meta.fetch("jd"), latitude: meta.fetch("latitude"), longitude: meta.fetch("longitude")))
   end
 
+  # The old code's yogas without Gaja Kesari, which it found in the wrong houses (fixed in M4-09).
+  def without_gaja_kesari(yogas)
+    keep = ->(list) { list.reject { it.fetch("name") == "Gaja Kesari Yoga" } }
+    all = keep.(yogas.fetch("all_yogas"))
+    { "total_yogas" => all.size, "all_yogas" => all, "by_category" => yogas.fetch("by_category").transform_values(&keep) }
+  end
+
   FIXTURES.each do |path|
     name = File.basename(path, ".json")
 
-    test "#{name}: the yogas match the old code" do
+    test "#{name}: the yogas match the old code, apart from Gaja Kesari" do
       golden = JSON.parse(File.read(path))
 
-      assert_equal golden.fetch("yogas"), detector_for(golden).as_json
+      assert_equal without_gaja_kesari(golden.fetch("yogas")), without_gaja_kesari(detector_for(golden).as_json)
+    end
+  end
+
+  # Worked out from the fixtures' signs. Jupiter is 4th from the Moon in Buenos Aires 1960 (Moon in
+  # Aries, Jupiter in Cancer) and Mumbai 1952 (Moon in Pisces, Jupiter in Gemini). The old code found the
+  # yoga instead in Chennai 2001 and Kolkata 1919 (Jupiter 2nd from the Moon) and Delhi 1985 (11th).
+  GAJA_KESARI_BIRTHS = %w[buenos_aires_1960 mumbai_1952].freeze
+
+  test "the golden births with Gaja Kesari are those with Jupiter in a kendra from the Moon" do
+    found = FIXTURES.select do |path|
+      detector_for(JSON.parse(File.read(path))).yogas.any? { it.name == "Gaja Kesari Yoga" }
+    end
+
+    assert_equal GAJA_KESARI_BIRTHS, found.map { File.basename(it, ".json") }
+  end
+
+  test "Gaja Kesari counts the houses from the Moon, the Moon's own being the 1st" do
+    { 205.0 => "1st", 295.0 => "4th", 25.0 => "7th", 115.0 => "10th" }.each do |jupiter, house|
+      found = yoga("Gaja Kesari Yoga", chart_with(Moon: 200.0, Jupiter: jupiter)) # Moon in Libra
+      assert_equal "Jupiter in #{house} house from Moon (Kendra position)", found&.description, "Jupiter at #{jupiter}°"
+    end
+    [ 235.0, 325.0, 55.0, 175.0 ].each do |jupiter| # 2nd, 5th, 8th and 11th, where the old code found it
+      assert_nil yoga("Gaja Kesari Yoga", chart_with(Moon: 200.0, Jupiter: jupiter)), "Jupiter at #{jupiter}°"
     end
   end
 

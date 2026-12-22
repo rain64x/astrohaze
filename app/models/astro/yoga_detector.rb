@@ -3,7 +3,8 @@ module Astro
   # the same seven families, rules, texts and order, so the results match the golden fixtures. The old
   # simplifications are kept (Raja yoga ignores the Sun and Moon as lords; Neecha Bhanga only checks the
   # dispositor's kendra from the ascendant). Its bugs are fixed in their own commits: the Budhaditya
-  # combustion check now measures the short way round, like every other orb.
+  # combustion check now measures the short way round, like every other orb, and Gaja Kesari counts
+  # the houses from the Moon starting with the Moon's own.
   class YogaDetector
     KENDRA_HOUSES = [ 1, 4, 7, 10 ].freeze
     TRIKONA_HOUSES = [ 1, 5, 9 ].freeze
@@ -84,15 +85,14 @@ module Astro
         end
       end
 
-      # Jupiter in a kendra from the Moon. Ported as-is: the old code counts the houses from the Moon
-      # one off (it finds Jupiter in the 2nd, 5th, 8th and 11th from the Moon); M4-09 fixes that.
+      # Jupiter in a kendra from the Moon: the 1st, 4th, 7th or 10th house counted from the Moon's, the
+      # Moon's own being the 1st. (The old code counted one off and found the 2nd, 5th, 8th and 11th.)
       def gaja_kesari_yogas
-        distance = (planets.fetch("Jupiter").house - planets.fetch("Moon").house) % 12
-        distance = 12 if distance.zero?
-        return [] unless [ 1, 4, 7, 10 ].include?(distance)
+        distance = ((planets.fetch("Jupiter").house - planets.fetch("Moon").house) % 12) + 1
+        return [] unless KENDRA_HOUSES.include?(distance)
 
         [ Yoga.new(name: "Gaja Kesari Yoga", type: "Prosperity",
-            description: "Jupiter in #{distance}th house from Moon (Kendra position)",
+            description: "Jupiter in #{distance.ordinalize} house from Moon (Kendra position)",
             planets: %w[Jupiter Moon], strength: "Very Strong",
             effects: "Wisdom, wealth, good character, respect, leadership qualities, longevity") ]
       end
