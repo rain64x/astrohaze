@@ -6,15 +6,23 @@ A self-hosted Vedic astrology app: birth charts, dashas, yogas, divisional chart
 
 ## Self-hosting
 
-You need a machine with [Docker](https://docs.docker.com/get-started/get-docker/) and about 2 GB of free memory. Nothing else has to be installed.
+You need:
 
-1. Get the code: `git clone -b rails https://github.com/rain64x/astrohaze.git && cd astrohaze`
-2. Make your settings file: `cp .env.example .env`. The defaults work; the file explains each setting.
+- a 64-bit machine, x86-64 or ARM64 (a Raspberry Pi 4 or 5 needs the 64-bit OS), with about 2 GB of free memory
+- [Docker](https://docs.docker.com/get-started/get-docker/) with the `docker compose` command. If `docker compose version` does not work, install Docker from [Docker's own packages](https://docs.docker.com/engine/install/); some Linux distributions' `docker.io` and `docker-compose` packages lack it
+- [git](https://git-scm.com/downloads)
+
+Then:
+
+1. Get the code: `git clone -b rails https://github.com/rain64x/astrohaze.git`, then `cd astrohaze`.
+2. Make your settings file: `cp .env.example .env`. The defaults work; the file explains each setting. Once you put passwords in it, keep it private: `chmod 600 .env`.
 3. Start it: `docker compose up -d`. The first start builds the app, which can take 10 minutes or more on a small machine.
 4. Open http://localhost:3000, or `http://<the machine's address>:3000` from another device on your network.
 5. Click "Sign up" and create your account.
 
 The database is created on the first start, and so is the secret that signs the sign-in cookies. Both are kept in Docker volumes, so they survive restarts and updates.
+
+On a VPS, or any machine with a public address, port 3000 is then open to the whole internet over plain HTTP, and firewalls such as ufw do not block ports that Docker publishes. There, set `HOST_BIND=127.0.0.1` in `.env` before the first start, and reach the site through an HTTPS proxy (see below) or an SSH tunnel: `ssh -L 3000:localhost:3000 you@your-server`, then open http://localhost:3000.
 
 ### Keeping it to yourself
 
@@ -36,18 +44,27 @@ docker compose exec web bin/rails users:password EMAIL=you@example.com
 
 ### HTTPS and a real domain
 
-Out of the box the site speaks plain HTTP, which is fine on a home network. To put it on the internet, run a reverse proxy that handles HTTPS in front of it, such as [Caddy](https://caddyserver.com/docs/quick-starts/reverse-proxy) or a [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/), pointing at port 3000. Then set `FORCE_SSL=true` and `APP_HOST=your.domain` in `.env` and run `docker compose up -d`. If the proxy runs on the same machine, also set `HOST_BIND=127.0.0.1`, so the plain HTTP port is no longer open to the network. If it runs on another machine, add that machine's address to `TRUSTED_PROXIES`, so the sign-in limits count each visitor on their own.
+Out of the box the site speaks plain HTTP, which is fine on a home network. To put it on the internet, run a reverse proxy that handles HTTPS in front of it, such as [Caddy](https://caddyserver.com/docs/quick-starts/reverse-proxy) or a [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/), pointing at port 3000 (or your `HOST_PORT`). Then set `FORCE_SSL=true` and `APP_HOST=your.domain` in `.env` and run `docker compose up -d`. Where the proxy runs decides the rest:
+
+- **Installed on this machine:** set `HOST_BIND=127.0.0.1`, so the plain HTTP port is no longer open to the network.
+- **In a container on this machine** (cloudflared, Caddy, Nginx Proxy Manager): it cannot reach the host's `127.0.0.1`. Put it on Astrohaze's network instead (`docker network connect astrohaze_default <proxy container>`, or `networks:` in the proxy's compose file), point it at `http://web:80`, and set `HOST_BIND=127.0.0.1`.
+- **On another machine:** add its address to `TRUSTED_PROXIES`, so the sign-in limits count each visitor on their own.
 
 Do not set `FORCE_SSL=true` while you still use `http://`: the app then expects HTTPS and refuses every form, so you can no longer sign in. Once a browser has opened the site over HTTPS with `FORCE_SSL=true`, it uses only HTTPS for that name for two years, so give Astrohaze a name of its own, such as `stars.example.org`, not one where other things run over plain HTTP.
 
 ### Updating
 
+Take a [backup](#backup) first. Then:
+
 ```sh
 git pull
-docker compose up -d --build
+docker compose build --pull
+docker compose pull db
+docker compose up -d
+docker image prune -f
 ```
 
-Database changes are applied when the new version starts.
+`build --pull` and `pull db` also bring in security updates for the systems the app and the database run on; with the local AI model, also run `docker compose pull ollama`. Database changes are applied when the new version starts. The last line deletes the previous version of the app image, which would otherwise keep about 700 MB of disk each time.
 
 ### Backup
 
@@ -84,8 +101,11 @@ Run the lines one at a time. The backup is loaded into a new database first; wha
 - **See what is happening:** `docker compose logs -f web`
 - **The page does not load:** check `docker compose ps`. `web` should say "healthy"; right after a start it says "starting" for up to a minute.
 - **Port 3000 is taken:** set `HOST_PORT` in `.env` to another port and run `docker compose up -d`.
+- **`env file ... .env not found`:** step 2 was skipped. Run `cp .env.example .env`.
 - **Signing in or signing up says "The change you wanted was rejected":** you are on `http://` with `FORCE_SSL=true`. Set it to `false`.
-- **The site will not start after editing `.env`:** on/off settings only take `true` or `false`; the log names the setting it could not read.
+- **The site will not start after editing `.env`:** the log names the setting it could not read. On/off settings take only `true` or `false`, ports only a number.
+- **`password authentication failed for user "astrohaze"` in the log:** `POSTGRES_PASSWORD` was changed after the first start, but the database keeps the password it was created with. Put the old value back, or change it in the database too: `docker compose exec db psql -U astrohaze -c "ALTER USER astrohaze PASSWORD 'the-new-password'"`, then `docker compose up -d`.
+- **A reset mail never arrives:** `docker compose logs web` shows why. Often the provider refuses the sender: set `MAIL_FROM` to an address it lets you send from.
 - **Start again from nothing:** `docker compose down -v` deletes the database and every account.
 
 ## Development

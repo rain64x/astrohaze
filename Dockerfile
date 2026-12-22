@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
 # check=error=true
 
-# The production image, for self-hosting. Most people start it with docker-compose.yml. By hand:
+# The production image, for self-hosting. Most people start it with docker-compose.yml. By hand
+# (the build needs BuildKit, the default builder since Docker 23):
 # docker build -t astrohaze .
 # docker run -d -p 3000:80 -e DATABASE_URL=postgres://user:password@host/astrohaze -e FORCE_SSL=false \
 #   -v astrohaze_storage:/rails/storage --name astrohaze astrohaze
