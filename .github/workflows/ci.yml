@@ -180,10 +180,20 @@ jobs:
           path: ${{ github.workspace }}/tmp/screenshots
           if-no-files-found: ignore
 
-  # Builds the self-hosting image and starts it the way the README says, so a broken Dockerfile,
-  # entrypoint or docker-compose.yml fails here and not on someone's server.
+  # Builds the self-hosting image, starts it the way the README says and checks what the README
+  # promises, so a broken Dockerfile, entrypoint, docker-compose.yml or README command fails here and
+  # not on someone's server.
   docker:
+    # Pushes to rails and rails-m* run this job already; a pull request from one of those branches
+    # would build and start the same image a second time.
+    if: >-
+      github.event_name == 'push' ||
+      github.event.pull_request.head.repo.full_name != github.repository ||
+      !(github.head_ref == 'rails' || startsWith(github.head_ref, 'rails-m'))
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
 
     steps:
       - name: Checkout code
@@ -201,14 +211,99 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Start it with the default settings
-        run: cp .env.example .env && docker compose up -d --no-build --wait --wait-timeout 180
-
-      - name: Check that pages are served
+      - name: Start it with the default settings and a database password full of special characters
         run: |
-          curl -fsS -o /dev/null http://localhost:3000/up
-          curl -fsS -o /dev/null http://localhost:3000/
-          curl -fsS -o /dev/null http://localhost:3000/registration/new
+          cp .env.example .env
+          sed -i "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD='p@ss/w#rd:%1'|" .env
+          docker compose up -d --no-build --wait --wait-timeout 180
+
+      - name: Check what the README promises
+        run: |
+          set -euo pipefail
+          base=http://localhost:3000
+          fail() { echo "::error::$*"; exit 1; }
+          # expect <status> <curl arguments...>: the request must answer exactly that status.
+          expect() { local want=$1 got; shift; got=$(curl -sS -o /dev/null -w '%{http_code}' "$@"); [ "$got" = "$want" ] || fail "${*: -1} answered $got, expected $want"; }
+          # page <curl arguments...>: the body. Kept in a variable and searched with grep <<<, because
+          # with pipefail, curl | grep -q fails whenever grep stops reading early.
+          page() { curl -fsS "$@"; }
+          # token <cookie jar> <path>: the form's CSRF token, keeping the session cookie in the jar.
+          token() { local html; html=$(page -b "$1" -c "$1" "$base$2"); grep -o -m1 'name="authenticity_token" value="[^"]*"' <<<"$html" | cut -d'"' -f4; }
+          # signed_in_as <cookie jar> <email>: the navbar of the home page shows that account.
+          signed_in_as() { local html; html=$(page -b "$1" "$base/"); grep -q "$2" <<<"$html"; }
+          sign_in() { local jar=$1; expect 302 -b "$jar" -c "$jar" --data-urlencode "authenticity_token=$(token "$jar" /session/new)" --data-urlencode "email_address=$2" --data-urlencode "password=$3" "$base/session"; }
+          add_user() { printf '%s\n%s\n' "$2" "$2" | docker compose exec -T web bin/rails users:add "EMAIL=$1"; }
+          users() { docker compose exec -T web bin/rails runner 'print User.count'; }
+
+          expect 200 "$base/up"
+          expect 200 "$base/"
+          expect 200 "$base/registration/new"
+
+          echo "Mail is off by default: no reset link, and the reset pages lead to sign-in"
+          expect 302 "$base/passwords/new"
+          html=$(page "$base/session/new")
+          if grep -q 'href="/passwords/new"' <<<"$html"; then fail "the sign-in page links to password reset without mail"; fi
+
+          echo "Signing up through the form works"
+          jar=$RUNNER_TEMP/signup-cookies
+          expect 302 -b "$jar" -c "$jar" --data-urlencode "authenticity_token=$(token "$jar" /registration/new)" \
+            --data-urlencode "user[email_address]=ci@example.com" --data-urlencode "user[password]=starlight1" \
+            --data-urlencode "user[password_confirmation]=starlight1" "$base/registration"
+          signed_in_as "$jar" ci@example.com || fail "not signed in after signing up"
+
+          echo "An account added with users:add can sign in"
+          add_user added@example.com starlight2
+          sign_in "$RUNNER_TEMP/added-cookies" added@example.com starlight2
+          signed_in_as "$RUNNER_TEMP/added-cookies" added@example.com || fail "the account from users:add cannot sign in"
+
+          echo "Background jobs run inside the web process"
+          docker compose exec -T web bin/rails runner 'PasswordsMailer.reset(User.first).deliver_later'
+          for _ in $(seq 1 30); do
+            left=$(docker compose exec -T web bin/rails runner 'print SolidQueue::Job.where(finished_at: nil).count')
+            [ "$left" = 0 ] && break
+            sleep 2
+          done
+          [ "$left" = 0 ] || fail "a background job did not finish"
+
+          echo "Sign-ins survive a new container: the generated secret is kept"
+          docker compose up -d --no-build --force-recreate --wait web
+          signed_in_as "$jar" ci@example.com || fail "signed out after the container was replaced"
+
+          echo "Backup and restore, with the README's commands"
+          docker compose exec -T db pg_dump -U astrohaze -f /tmp/astrohaze-backup.sql astrohaze
+          docker compose cp db:/tmp/astrohaze-backup.sql astrohaze-backup.sql
+          add_user after-backup@example.com starlight3
+          [ "$(users)" = 3 ] || fail "expected 3 accounts before the restore"
+          docker compose stop web
+          docker compose cp astrohaze-backup.sql db:/tmp/astrohaze-backup.sql
+          docker compose exec -T db dropdb -U astrohaze --if-exists astrohaze_restore
+          docker compose exec -T db createdb -U astrohaze astrohaze_restore
+          docker compose exec -T db psql -U astrohaze -q -o /dev/null -v ON_ERROR_STOP=1 --single-transaction -f /tmp/astrohaze-backup.sql astrohaze_restore
+          docker compose exec -T db dropdb -U astrohaze --force astrohaze
+          docker compose exec -T db psql -U astrohaze -d postgres -c "ALTER DATABASE astrohaze_restore RENAME TO astrohaze"
+          docker compose up -d --no-build --wait web
+          [ "$(users)" = 2 ] || fail "the restore did not bring back the 2 accounts in the backup"
+          sign_in "$RUNNER_TEMP/restored-cookies" added@example.com starlight2
+          signed_in_as "$RUNNER_TEMP/restored-cookies" added@example.com || fail "cannot sign in after the restore"
+
+      - name: Check FORCE_SSL=true
+        run: |
+          set -euo pipefail
+          base=http://localhost:3000
+          fail() { echo "::error::$*"; exit 1; }
+          FORCE_SSL=true docker compose up -d --no-build --wait web
+
+          headers=$(curl -fsS -D - -o /dev/null "$base/session/new" | tr -d '\r')
+          grep -qix 'strict-transport-security: max-age=63072000' <<<"$headers" || fail "the HSTS header is not max-age only: $headers"
+          grep -qi '^set-cookie:.*; secure' <<<"$headers" || fail "cookies are not marked secure: $headers"
+
+          # Over plain HTTP a browser's form post is refused, as the README's troubleshooting says.
+          jar=$RUNNER_TEMP/ssl-cookies
+          html=$(curl -fsS -b "$jar" -c "$jar" "$base/session/new")
+          t=$(grep -o -m1 'name="authenticity_token" value="[^"]*"' <<<"$html" | cut -d'"' -f4)
+          got=$(curl -sS -o /dev/null -w '%{http_code}' -b "$jar" -H "Origin: $base" --data-urlencode "authenticity_token=$t" \
+            --data-urlencode "email_address=ci@example.com" --data-urlencode "password=starlight1" "$base/session")
+          [ "$got" = 422 ] || fail "a form post over plain HTTP answered $got, expected 422"
 
       - name: Show the logs when something failed
         if: failure()
