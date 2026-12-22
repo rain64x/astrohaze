@@ -50,11 +50,16 @@ services:
       POSTGRES_DB: astrohaze
     volumes:
       - pgdata:/var/lib/postgresql/data
+    # Healthy once Postgres accepts connections over TCP, the way web connects. Asked without -h, it
+    # would answer through the socket during the first start, while a temporary server that takes
+    # no TCP connections creates the database, and web would start too early.
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "astrohaze", "-d", "astrohaze"]
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "astrohaze", "-d", "astrohaze"]
       interval: 5s
       timeout: 5s
       retries: 10
+      # The first start (creating the database) can take a while on an SD card or a slow disk.
+      start_period: 60s
 
   # Optional: a local AI model. Only started with --profile ollama.
   ollama:
