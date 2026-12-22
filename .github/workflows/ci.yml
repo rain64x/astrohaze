@@ -125,6 +125,9 @@ jobs:
         with:
           bundler-cache: true
 
+      - name: Build the Swiss Ephemeris library
+        run: bin/rails swisseph:build
+
       - name: Run tests
         env:
           RAILS_ENV: test
@@ -163,6 +166,9 @@ jobs:
         uses: ruby/setup-ruby@v1
         with:
           bundler-cache: true
+
+      - name: Build the Swiss Ephemeris library
+        run: bin/rails swisseph:build
 
       - name: Run System Tests
         env:
@@ -216,6 +222,17 @@ jobs:
           cp .env.example .env
           sed -i "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD='p@ss/w#rd:%1'|" .env
           docker compose up -d --no-build --wait --wait-timeout 180
+
+      - name: Check the ephemeris in the image
+        run: |
+          set -euo pipefail
+          # The Sun at J2000, computed from the .se1 files in the image and not from the Moshier fallback.
+          docker compose exec -T web bin/rails runner '
+            sun = SwissEphemeris.calc_ut(2451545.0, SwissEphemeris::SUN)
+            abort "computed with the Moshier fallback: the ephemeris files were not found" if sun.moshier?
+            abort "unexpected Sun longitude #{sun.longitude}" unless (sun.longitude - 280.368919).abs < 0.0001
+            puts "Swiss Ephemeris #{SwissEphemeris.version}: Sun at J2000 #{sun.longitude.round(6)}"
+          '
 
       - name: Check what the README promises
         run: |

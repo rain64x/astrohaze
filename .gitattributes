@@ -4,6 +4,10 @@
 # inside Linux containers, where a CR at the end of the first line stops them from starting.
 * text=auto eol=lf
 
+# Swiss Ephemeris data files are binary but start with a text header that ends its lines in CRLF.
+# Without this, git could take them for text and rewrite those line ends, which breaks the files.
+*.se1 binary
+
 # Mark the database schema as having been generated.
 db/schema.rb linguist-generated
 

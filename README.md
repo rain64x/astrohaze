@@ -112,6 +112,8 @@ Run the lines one at a time. The backup is loaded into a new database first; wha
 
 `docker compose -f compose.dev.yml up` runs the app with live reloading, and `bin/d <command>` runs anything else in the same container, for example `bin/d bin/rails test`. This is separate from the self-hosting setup above and keeps its own database.
 
+The image compiles the Swiss Ephemeris library from `vendor/swisseph`. After `Dockerfile.dev` or those sources change, rebuild it with `docker compose -f compose.dev.yml build web`. Outside Docker, `bin/rails swisseph:build` compiles it into `tmp/swisseph/`.
+
 ## License
 
 Astrohaze is free software, released under the [GNU Affero General Public License v3.0](LICENSE). You may use, change and self-host it. If you run a modified version as a public service, you must make your changes available under the same license.

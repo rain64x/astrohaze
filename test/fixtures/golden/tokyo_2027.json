@@ -1,0 +1,1029 @@
+{
+  "meta": {
+    "name": "tokyo_2027",
+    "place": "Tokyo, Japan",
+    "utc": "2027-06-11T05:58:00Z",
+    "jd": 2461567.748611111,
+    "latitude": 35.6762,
+    "longitude": 139.6503,
+    "generator": "script/generate_golden.py",
+    "old_code_commit": "241a3e44c80f947c5bc05dd4e200574fdefcd517",
+    "pyswisseph": "2.10.3.2",
+    "swiss_ephemeris": "2.10.03",
+    "ephemeris": "vendor/ephe (.se1 files)"
+  },
+  "chart": {
+    "birth_datetime": "2027-06-11T05:58:00",
+    "location": {
+      "latitude": 35.6762,
+      "longitude": 139.6503
+    },
+    "ayanamsa": 24.240432538156483,
+    "planets": {
+      "Sun": {
+        "longitude": 55.881112064933816,
+        "sign": "Taurus",
+        "sign_num": 2,
+        "degree": 25.881112064933816,
+        "degree_formatted": "25°52'",
+        "nakshatra": {
+          "nakshatra": "Mrigashira",
+          "nakshatra_num": 5,
+          "pada": 1,
+          "lord": "Mars"
+        }
+      },
+      "Moon": {
+        "longitude": 143.22589271113765,
+        "sign": "Leo",
+        "sign_num": 5,
+        "degree": 23.225892711137647,
+        "degree_formatted": "23°13'",
+        "nakshatra": {
+          "nakshatra": "Purva Phalguni",
+          "nakshatra_num": 11,
+          "pada": 3,
+          "lord": "Venus"
+        }
+      },
+      "Mars": {
+        "longitude": 137.70520398555945,
+        "sign": "Leo",
+        "sign_num": 5,
+        "degree": 17.70520398555945,
+        "degree_formatted": "17°42'",
+        "nakshatra": {
+          "nakshatra": "Purva Phalguni",
+          "nakshatra_num": 11,
+          "pada": 2,
+          "lord": "Venus"
+        }
+      },
+      "Mercury": {
+        "longitude": 72.10847329885111,
+        "sign": "Gemini",
+        "sign_num": 3,
+        "degree": 12.10847329885111,
+        "degree_formatted": "12°6'",
+        "nakshatra": {
+          "nakshatra": "Ardra",
+          "nakshatra_num": 6,
+          "pada": 2,
+          "lord": "Rahu"
+        }
+      },
+      "Jupiter": {
+        "longitude": 117.61171612607781,
+        "sign": "Cancer",
+        "sign_num": 4,
+        "degree": 27.61171612607781,
+        "degree_formatted": "27°36'",
+        "nakshatra": {
+          "nakshatra": "Ashlesha",
+          "nakshatra_num": 9,
+          "pada": 4,
+          "lord": "Mercury"
+        }
+      },
+      "Venus": {
+        "longitude": 39.07993583426607,
+        "sign": "Taurus",
+        "sign_num": 2,
+        "degree": 9.079935834266067,
+        "degree_formatted": "9°4'",
+        "nakshatra": {
+          "nakshatra": "Krittika",
+          "nakshatra_num": 3,
+          "pada": 4,
+          "lord": "Sun"
+        }
+      },
+      "Saturn": {
+        "longitude": 0.77541145511387,
+        "sign": "Aries",
+        "sign_num": 1,
+        "degree": 0.77541145511387,
+        "degree_formatted": "0°46'",
+        "nakshatra": {
+          "nakshatra": "Ashwini",
+          "nakshatra_num": 1,
+          "pada": 1,
+          "lord": "Ketu"
+        }
+      },
+      "Rahu": {
+        "longitude": 290.0619482794957,
+        "sign": "Capricorn",
+        "sign_num": 10,
+        "degree": 20.06194827949571,
+        "degree_formatted": "20°3'",
+        "nakshatra": {
+          "nakshatra": "Shravana",
+          "nakshatra_num": 22,
+          "pada": 4,
+          "lord": "Moon"
+        }
+      },
+      "Ketu": {
+        "longitude": 110.06194827949571,
+        "sign": "Cancer",
+        "sign_num": 4,
+        "degree": 20.06194827949571,
+        "degree_formatted": "20°3'",
+        "nakshatra": {
+          "nakshatra": "Ashlesha",
+          "nakshatra_num": 9,
+          "pada": 2,
+          "lord": "Mercury"
+        }
+      },
+      "Ascendant": {
+        "longitude": 187.57812522869375,
+        "sign": "Libra",
+        "sign_num": 7,
+        "degree": 7.57812522869375,
+        "degree_formatted": "7°34'",
+        "nakshatra": {
+          "nakshatra": "Swati",
+          "nakshatra_num": 15,
+          "pada": 1,
+          "lord": "Rahu"
+        }
+      }
+    },
+    "houses": [
+      {
+        "house": 1,
+        "sign": "Libra",
+        "sign_num": 7,
+        "degree_start": 180,
+        "degree_end": 210
+      },
+      {
+        "house": 2,
+        "sign": "Scorpio",
+        "sign_num": 8,
+        "degree_start": 210,
+        "degree_end": 240
+      },
+      {
+        "house": 3,
+        "sign": "Sagittarius",
+        "sign_num": 9,
+        "degree_start": 240,
+        "degree_end": 270
+      },
+      {
+        "house": 4,
+        "sign": "Capricorn",
+        "sign_num": 10,
+        "degree_start": 270,
+        "degree_end": 300
+      },
+      {
+        "house": 5,
+        "sign": "Aquarius",
+        "sign_num": 11,
+        "degree_start": 300,
+        "degree_end": 330
+      },
+      {
+        "house": 6,
+        "sign": "Pisces",
+        "sign_num": 12,
+        "degree_start": 330,
+        "degree_end": 360
+      },
+      {
+        "house": 7,
+        "sign": "Aries",
+        "sign_num": 1,
+        "degree_start": 0,
+        "degree_end": 30
+      },
+      {
+        "house": 8,
+        "sign": "Taurus",
+        "sign_num": 2,
+        "degree_start": 30,
+        "degree_end": 60
+      },
+      {
+        "house": 9,
+        "sign": "Gemini",
+        "sign_num": 3,
+        "degree_start": 60,
+        "degree_end": 90
+      },
+      {
+        "house": 10,
+        "sign": "Cancer",
+        "sign_num": 4,
+        "degree_start": 90,
+        "degree_end": 120
+      },
+      {
+        "house": 11,
+        "sign": "Leo",
+        "sign_num": 5,
+        "degree_start": 120,
+        "degree_end": 150
+      },
+      {
+        "house": 12,
+        "sign": "Virgo",
+        "sign_num": 6,
+        "degree_start": 150,
+        "degree_end": 180
+      }
+    ],
+    "dasha": {
+      "system": "Vimshottari",
+      "periods": [
+        {
+          "lord": "Venus",
+          "start": "2027-06-11",
+          "end": "2047-06-11",
+          "years": 20
+        },
+        {
+          "lord": "Sun",
+          "start": "2047-06-11",
+          "end": "2053-06-10",
+          "years": 6
+        },
+        {
+          "lord": "Moon",
+          "start": "2053-06-10",
+          "end": "2063-06-11",
+          "years": 10
+        },
+        {
+          "lord": "Mars",
+          "start": "2063-06-11",
+          "end": "2070-06-10",
+          "years": 7
+        },
+        {
+          "lord": "Rahu",
+          "start": "2070-06-10",
+          "end": "2088-06-10",
+          "years": 18
+        },
+        {
+          "lord": "Jupiter",
+          "start": "2088-06-10",
+          "end": "2104-06-11",
+          "years": 16
+        },
+        {
+          "lord": "Saturn",
+          "start": "2104-06-11",
+          "end": "2123-06-12",
+          "years": 19
+        },
+        {
+          "lord": "Mercury",
+          "start": "2123-06-12",
+          "end": "2140-06-11",
+          "years": 17
+        },
+        {
+          "lord": "Ketu",
+          "start": "2140-06-11",
+          "end": "2147-06-12",
+          "years": 7
+        }
+      ]
+    }
+  },
+  "yogas": {
+    "total_yogas": 2,
+    "all_yogas": [
+      {
+        "name": "Hamsa Yoga",
+        "type": "Mahapurusha",
+        "description": "Jupiter in Cancer (own/exaltation) in 10th house (Kendra)",
+        "planets": [
+          "Jupiter"
+        ],
+        "strength": "Very Strong",
+        "effects": "Wisdom, righteousness, spirituality"
+      },
+      {
+        "name": "Chandra Mangala Yoga",
+        "type": "Wealth",
+        "description": "Moon and Mars conjunction in Leo",
+        "planets": [
+          "Moon",
+          "Mars"
+        ],
+        "strength": "Moderate",
+        "effects": "Wealth through property, mother, courage with emotions"
+      }
+    ],
+    "by_category": {
+      "prosperity": [],
+      "wealth": [
+        {
+          "name": "Chandra Mangala Yoga",
+          "type": "Wealth",
+          "description": "Moon and Mars conjunction in Leo",
+          "planets": [
+            "Moon",
+            "Mars"
+          ],
+          "strength": "Moderate",
+          "effects": "Wealth through property, mother, courage with emotions"
+        }
+      ],
+      "intelligence": [],
+      "mahapurusha": [
+        {
+          "name": "Hamsa Yoga",
+          "type": "Mahapurusha",
+          "description": "Jupiter in Cancer (own/exaltation) in 10th house (Kendra)",
+          "planets": [
+            "Jupiter"
+          ],
+          "strength": "Very Strong",
+          "effects": "Wisdom, righteousness, spirituality"
+        }
+      ],
+      "cancellation": [],
+      "other": []
+    }
+  },
+  "divisional": {
+    "D1": {
+      "chart_type": "D1",
+      "name": "Rasi",
+      "signification": "Physical body, overall life",
+      "positions": {
+        "Sun": {
+          "sign": "Taurus",
+          "sign_num": 2,
+          "degree": 25.881112064933816,
+          "degree_formatted": "25°52'"
+        },
+        "Moon": {
+          "sign": "Leo",
+          "sign_num": 5,
+          "degree": 23.225892711137647,
+          "degree_formatted": "23°13'"
+        },
+        "Mars": {
+          "sign": "Leo",
+          "sign_num": 5,
+          "degree": 17.70520398555945,
+          "degree_formatted": "17°42'"
+        },
+        "Mercury": {
+          "sign": "Gemini",
+          "sign_num": 3,
+          "degree": 12.10847329885111,
+          "degree_formatted": "12°6'"
+        },
+        "Jupiter": {
+          "sign": "Cancer",
+          "sign_num": 4,
+          "degree": 27.61171612607781,
+          "degree_formatted": "27°36'"
+        },
+        "Venus": {
+          "sign": "Taurus",
+          "sign_num": 2,
+          "degree": 9.079935834266067,
+          "degree_formatted": "9°4'"
+        },
+        "Saturn": {
+          "sign": "Aries",
+          "sign_num": 1,
+          "degree": 0.77541145511387,
+          "degree_formatted": "0°46'"
+        },
+        "Rahu": {
+          "sign": "Capricorn",
+          "sign_num": 10,
+          "degree": 20.06194827949571,
+          "degree_formatted": "20°3'"
+        },
+        "Ketu": {
+          "sign": "Cancer",
+          "sign_num": 4,
+          "degree": 20.06194827949571,
+          "degree_formatted": "20°3'"
+        },
+        "Ascendant": {
+          "sign": "Libra",
+          "sign_num": 7,
+          "degree": 7.57812522869375,
+          "degree_formatted": "7°34'"
+        }
+      }
+    },
+    "D7": {
+      "chart_type": "D7",
+      "name": "Saptamsa",
+      "signification": "Children, progeny",
+      "positions": {
+        "Sun": {
+          "sign": "Taurus",
+          "sign_num": 2,
+          "degree": 1.1677844545367204,
+          "degree_formatted": "1°10'"
+        },
+        "Moon": {
+          "sign": "Capricorn",
+          "sign_num": 10,
+          "degree": 12.58124897796353,
+          "degree_formatted": "12°34'"
+        },
+        "Mars": {
+          "sign": "Sagittarius",
+          "sign_num": 9,
+          "degree": 3.936427898916154,
+          "degree_formatted": "3°56'"
+        },
+        "Mercury": {
+          "sign": "Leo",
+          "sign_num": 5,
+          "degree": 24.759313091957765,
+          "degree_formatted": "24°45'"
+        },
+        "Jupiter": {
+          "sign": "Cancer",
+          "sign_num": 4,
+          "degree": 13.282012882544668,
+          "degree_formatted": "13°16'"
+        },
+        "Venus": {
+          "sign": "Capricorn",
+          "sign_num": 10,
+          "degree": 3.559550839862469,
+          "degree_formatted": "3°33'"
+        },
+        "Saturn": {
+          "sign": "Aries",
+          "sign_num": 1,
+          "degree": 5.42788018579709,
+          "degree_formatted": "5°25'"
+        },
+        "Rahu": {
+          "sign": "Scorpio",
+          "sign_num": 8,
+          "degree": 20.43363795646997,
+          "degree_formatted": "20°26'"
+        },
+        "Ketu": {
+          "sign": "Taurus",
+          "sign_num": 2,
+          "degree": 20.43363795646997,
+          "degree_formatted": "20°26'"
+        },
+        "Ascendant": {
+          "sign": "Scorpio",
+          "sign_num": 8,
+          "degree": 23.04687660085625,
+          "degree_formatted": "23°2'"
+        }
+      }
+    },
+    "D9": {
+      "chart_type": "D9",
+      "name": "Navamsa",
+      "signification": "Spouse, dharma, fortune",
+      "positions": {
+        "Sun": {
+          "sign": "Leo",
+          "sign_num": 5,
+          "degree": 22.930008584404337,
+          "degree_formatted": "22°55'"
+        },
+        "Moon": {
+          "sign": "Libra",
+          "sign_num": 7,
+          "degree": 29.03303440023881,
+          "degree_formatted": "29°1'"
+        },
+        "Mars": {
+          "sign": "Virgo",
+          "sign_num": 6,
+          "degree": 9.346835870035044,
+          "degree_formatted": "9°20'"
+        },
+        "Mercury": {
+          "sign": "Capricorn",
+          "sign_num": 10,
+          "degree": 18.97625968965998,
+          "degree_formatted": "18°58'"
+        },
+        "Jupiter": {
+          "sign": "Pisces",
+          "sign_num": 12,
+          "degree": 8.50544513470027,
+          "degree_formatted": "8°30'"
+        },
+        "Venus": {
+          "sign": "Pisces",
+          "sign_num": 12,
+          "degree": 21.719422508394597,
+          "degree_formatted": "21°43'"
+        },
+        "Saturn": {
+          "sign": "Aries",
+          "sign_num": 1,
+          "degree": 6.97870309602483,
+          "degree_formatted": "6°58'"
+        },
+        "Rahu": {
+          "sign": "Cancer",
+          "sign_num": 4,
+          "degree": 0.5575345154613762,
+          "degree_formatted": "0°33'"
+        },
+        "Ketu": {
+          "sign": "Capricorn",
+          "sign_num": 10,
+          "degree": 0.5575345154613762,
+          "degree_formatted": "0°33'"
+        },
+        "Ascendant": {
+          "sign": "Sagittarius",
+          "sign_num": 9,
+          "degree": 8.203127058243748,
+          "degree_formatted": "8°12'"
+        }
+      }
+    },
+    "D10": {
+      "chart_type": "D10",
+      "name": "Dasamsa",
+      "signification": "Career, profession",
+      "positions": {
+        "Sun": {
+          "sign": "Virgo",
+          "sign_num": 6,
+          "degree": 18.811120649338164,
+          "degree_formatted": "18°48'"
+        },
+        "Moon": {
+          "sign": "Pisces",
+          "sign_num": 12,
+          "degree": 22.258927111376465,
+          "degree_formatted": "22°15'"
+        },
+        "Mars": {
+          "sign": "Capricorn",
+          "sign_num": 10,
+          "degree": 27.0520398555945,
+          "degree_formatted": "27°3'"
+        },
+        "Mercury": {
+          "sign": "Libra",
+          "sign_num": 7,
+          "degree": 1.0847329885110923,
+          "degree_formatted": "1°5'"
+        },
+        "Jupiter": {
+          "sign": "Sagittarius",
+          "sign_num": 9,
+          "degree": 6.11716126077809,
+          "degree_formatted": "6°7'"
+        },
+        "Venus": {
+          "sign": "Aries",
+          "sign_num": 1,
+          "degree": 0.7993583426606676,
+          "degree_formatted": "0°47'"
+        },
+        "Saturn": {
+          "sign": "Aries",
+          "sign_num": 1,
+          "degree": 7.7541145511387,
+          "degree_formatted": "7°45'"
+        },
+        "Rahu": {
+          "sign": "Pisces",
+          "sign_num": 12,
+          "degree": 20.619482794957094,
+          "degree_formatted": "20°37'"
+        },
+        "Ketu": {
+          "sign": "Virgo",
+          "sign_num": 6,
+          "degree": 20.619482794957094,
+          "degree_formatted": "20°37'"
+        },
+        "Ascendant": {
+          "sign": "Sagittarius",
+          "sign_num": 9,
+          "degree": 15.781252286937502,
+          "degree_formatted": "15°46'"
+        }
+      }
+    },
+    "D12": {
+      "chart_type": "D12",
+      "name": "Dwadasamsa",
+      "signification": "Parents",
+      "positions": {
+        "Sun": {
+          "sign": "Pisces",
+          "sign_num": 12,
+          "degree": 10.573344779205797,
+          "degree_formatted": "10°34'"
+        },
+        "Moon": {
+          "sign": "Taurus",
+          "sign_num": 2,
+          "degree": 8.710712533651758,
+          "degree_formatted": "8°42'"
+        },
+        "Mars": {
+          "sign": "Pisces",
+          "sign_num": 12,
+          "degree": 2.462447826713401,
+          "degree_formatted": "2°27'"
+        },
+        "Mercury": {
+          "sign": "Libra",
+          "sign_num": 7,
+          "degree": 25.30167958621331,
+          "degree_formatted": "25°18'"
+        },
+        "Jupiter": {
+          "sign": "Gemini",
+          "sign_num": 3,
+          "degree": 1.340593512933708,
+          "degree_formatted": "1°20'"
+        },
+        "Venus": {
+          "sign": "Leo",
+          "sign_num": 5,
+          "degree": 18.9592300111928,
+          "degree_formatted": "18°57'"
+        },
+        "Saturn": {
+          "sign": "Aries",
+          "sign_num": 1,
+          "degree": 9.304937461366439,
+          "degree_formatted": "9°18'"
+        },
+        "Rahu": {
+          "sign": "Virgo",
+          "sign_num": 6,
+          "degree": 0.7433793539485123,
+          "degree_formatted": "0°44'"
+        },
+        "Ketu": {
+          "sign": "Pisces",
+          "sign_num": 12,
+          "degree": 0.7433793539485123,
+          "degree_formatted": "0°44'"
+        },
+        "Ascendant": {
+          "sign": "Capricorn",
+          "sign_num": 10,
+          "degree": 0.9375027443250019,
+          "degree_formatted": "0°56'"
+        }
+      }
+    },
+    "D16": {
+      "chart_type": "D16",
+      "name": "Shodasamsa",
+      "signification": "Vehicles, luxuries",
+      "positions": {
+        "Sun": {
+          "sign": "Libra",
+          "sign_num": 7,
+          "degree": 24.097793038941063,
+          "degree_formatted": "24°5'"
+        },
+        "Moon": {
+          "sign": "Sagittarius",
+          "sign_num": 9,
+          "degree": 11.614283378202344,
+          "degree_formatted": "11°36'"
+        },
+        "Mars": {
+          "sign": "Virgo",
+          "sign_num": 6,
+          "degree": 13.283263768951201,
+          "degree_formatted": "13°16'"
+        },
+        "Mercury": {
+          "sign": "Leo",
+          "sign_num": 5,
+          "degree": 13.735572781617748,
+          "degree_formatted": "13°44'"
+        },
+        "Jupiter": {
+          "sign": "Virgo",
+          "sign_num": 6,
+          "degree": 21.787458017244944,
+          "degree_formatted": "21°47'"
+        },
+        "Venus": {
+          "sign": "Capricorn",
+          "sign_num": 10,
+          "degree": 25.278973348257068,
+          "degree_formatted": "25°16'"
+        },
+        "Saturn": {
+          "sign": "Aries",
+          "sign_num": 1,
+          "degree": 12.40658328182192,
+          "degree_formatted": "12°24'"
+        },
+        "Rahu": {
+          "sign": "Scorpio",
+          "sign_num": 8,
+          "degree": 20.99117247193135,
+          "degree_formatted": "20°59'"
+        },
+        "Ketu": {
+          "sign": "Taurus",
+          "sign_num": 2,
+          "degree": 20.99117247193135,
+          "degree_formatted": "20°59'"
+        },
+        "Ascendant": {
+          "sign": "Aquarius",
+          "sign_num": 11,
+          "degree": 1.2500036591000026,
+          "degree_formatted": "1°15'"
+        }
+      }
+    },
+    "D20": {
+      "chart_type": "D20",
+      "name": "Vimsamsa",
+      "signification": "Spiritual practices",
+      "positions": {
+        "Sun": {
+          "sign": "Taurus",
+          "sign_num": 2,
+          "degree": 7.622241298676329,
+          "degree_formatted": "7°37'"
+        },
+        "Moon": {
+          "sign": "Pisces",
+          "sign_num": 12,
+          "degree": 14.51785422275293,
+          "degree_formatted": "14°31'"
+        },
+        "Mars": {
+          "sign": "Scorpio",
+          "sign_num": 8,
+          "degree": 24.104079711189,
+          "degree_formatted": "24°6'"
+        },
+        "Mercury": {
+          "sign": "Aries",
+          "sign_num": 1,
+          "degree": 2.1694659770221847,
+          "degree_formatted": "2°10'"
+        },
+        "Jupiter": {
+          "sign": "Libra",
+          "sign_num": 7,
+          "degree": 12.23432252155618,
+          "degree_formatted": "12°14'"
+        },
+        "Venus": {
+          "sign": "Gemini",
+          "sign_num": 3,
+          "degree": 1.5987166853213353,
+          "degree_formatted": "1°35'"
+        },
+        "Saturn": {
+          "sign": "Aries",
+          "sign_num": 1,
+          "degree": 15.5082291022774,
+          "degree_formatted": "15°30'"
+        },
+        "Rahu": {
+          "sign": "Taurus",
+          "sign_num": 2,
+          "degree": 11.238965589914187,
+          "degree_formatted": "11°14'"
+        },
+        "Ketu": {
+          "sign": "Taurus",
+          "sign_num": 2,
+          "degree": 11.238965589914187,
+          "degree_formatted": "11°14'"
+        },
+        "Ascendant": {
+          "sign": "Virgo",
+          "sign_num": 6,
+          "degree": 1.5625045738750032,
+          "degree_formatted": "1°33'"
+        }
+      }
+    },
+    "D24": {
+      "chart_type": "D24",
+      "name": "Chaturvimsamsa",
+      "signification": "Education, learning",
+      "positions": {
+        "Sun": {
+          "sign": "Pisces",
+          "sign_num": 12,
+          "degree": 21.146689558411595,
+          "degree_formatted": "21°8'"
+        },
+        "Moon": {
+          "sign": "Aquarius",
+          "sign_num": 11,
+          "degree": 17.421425067303517,
+          "degree_formatted": "17°25'"
+        },
+        "Mars": {
+          "sign": "Libra",
+          "sign_num": 7,
+          "degree": 4.924895653426802,
+          "degree_formatted": "4°55'"
+        },
+        "Mercury": {
+          "sign": "Taurus",
+          "sign_num": 2,
+          "degree": 20.60335917242662,
+          "degree_formatted": "20°36'"
+        },
+        "Jupiter": {
+          "sign": "Taurus",
+          "sign_num": 2,
+          "degree": 2.681187025867416,
+          "degree_formatted": "2°40'"
+        },
+        "Venus": {
+          "sign": "Aquarius",
+          "sign_num": 11,
+          "degree": 7.918460022385602,
+          "degree_formatted": "7°55'"
+        },
+        "Saturn": {
+          "sign": "Leo",
+          "sign_num": 5,
+          "degree": 18.609874922732878,
+          "degree_formatted": "18°36'"
+        },
+        "Rahu": {
+          "sign": "Scorpio",
+          "sign_num": 8,
+          "degree": 1.4867587078970246,
+          "degree_formatted": "1°29'"
+        },
+        "Ketu": {
+          "sign": "Scorpio",
+          "sign_num": 8,
+          "degree": 1.4867587078970246,
+          "degree_formatted": "1°29'"
+        },
+        "Ascendant": {
+          "sign": "Aquarius",
+          "sign_num": 11,
+          "degree": 1.8750054886500038,
+          "degree_formatted": "1°52'"
+        }
+      }
+    },
+    "D30": {
+      "chart_type": "D30",
+      "name": "Trimsamsa",
+      "signification": "Misfortunes, evils",
+      "positions": {
+        "Sun": {
+          "sign": "Taurus",
+          "sign_num": 2,
+          "degree": 26.433361948014493,
+          "degree_formatted": "26°26'"
+        },
+        "Moon": {
+          "sign": "Libra",
+          "sign_num": 7,
+          "degree": 6.776781334129396,
+          "degree_formatted": "6°46'"
+        },
+        "Mars": {
+          "sign": "Aries",
+          "sign_num": 1,
+          "degree": 21.156119566783502,
+          "degree_formatted": "21°9'"
+        },
+        "Mercury": {
+          "sign": "Aquarius",
+          "sign_num": 11,
+          "degree": 3.254198965533277,
+          "degree_formatted": "3°15'"
+        },
+        "Jupiter": {
+          "sign": "Cancer",
+          "sign_num": 4,
+          "degree": 18.35148378233427,
+          "degree_formatted": "18°21'"
+        },
+        "Venus": {
+          "sign": "Cancer",
+          "sign_num": 4,
+          "degree": 2.398075027982003,
+          "degree_formatted": "2°23'"
+        },
+        "Saturn": {
+          "sign": "Aries",
+          "sign_num": 1,
+          "degree": 23.2623436534161,
+          "degree_formatted": "23°15'"
+        },
+        "Rahu": {
+          "sign": "Cancer",
+          "sign_num": 4,
+          "degree": 1.8584483848712807,
+          "degree_formatted": "1°51'"
+        },
+        "Ketu": {
+          "sign": "Capricorn",
+          "sign_num": 10,
+          "degree": 1.8584483848712807,
+          "degree_formatted": "1°51'"
+        },
+        "Ascendant": {
+          "sign": "Aries",
+          "sign_num": 1,
+          "degree": 17.343756860812505,
+          "degree_formatted": "17°20'"
+        }
+      }
+    },
+    "D60": {
+      "chart_type": "D60",
+      "name": "Shashtiamsa",
+      "signification": "Past life karma",
+      "positions": {
+        "Sun": {
+          "sign": "Leo",
+          "sign_num": 5,
+          "degree": 22.866723896028986,
+          "degree_formatted": "22°52'"
+        },
+        "Moon": {
+          "sign": "Gemini",
+          "sign_num": 3,
+          "degree": 13.553562668258792,
+          "degree_formatted": "13°33'"
+        },
+        "Mars": {
+          "sign": "Cancer",
+          "sign_num": 4,
+          "degree": 12.312239133567005,
+          "degree_formatted": "12°18'"
+        },
+        "Mercury": {
+          "sign": "Gemini",
+          "sign_num": 3,
+          "degree": 6.508397931066554,
+          "degree_formatted": "6°30'"
+        },
+        "Jupiter": {
+          "sign": "Aquarius",
+          "sign_num": 11,
+          "degree": 6.7029675646685405,
+          "degree_formatted": "6°42'"
+        },
+        "Venus": {
+          "sign": "Scorpio",
+          "sign_num": 8,
+          "degree": 4.796150055964006,
+          "degree_formatted": "4°47'"
+        },
+        "Saturn": {
+          "sign": "Taurus",
+          "sign_num": 2,
+          "degree": 16.5246873068322,
+          "degree_formatted": "16°31'"
+        },
+        "Rahu": {
+          "sign": "Taurus",
+          "sign_num": 2,
+          "degree": 3.7168967697425614,
+          "degree_formatted": "3°43'"
+        },
+        "Ketu": {
+          "sign": "Scorpio",
+          "sign_num": 8,
+          "degree": 3.7168967697425614,
+          "degree_formatted": "3°43'"
+        },
+        "Ascendant": {
+          "sign": "Capricorn",
+          "sign_num": 10,
+          "degree": 4.68751372162501,
+          "degree_formatted": "4°41'"
+        }
+      }
+    }
+  }
+}

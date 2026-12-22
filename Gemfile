@@ -20,6 +20,9 @@ gem "tailwindcss-rails"
 # Use Active Model has_secure_password [https://guides.rubyonrails.org/active_model_basics.html#securepassword]
 gem "bcrypt", "~> 3.1.7"
 
+# Calls the Swiss Ephemeris C library (vendor/swisseph, built by `bin/rails swisseph:build`) [https://github.com/ffi/ffi]
+gem "ffi", "~> 1.17"
+
 # Windows does not include zoneinfo files, so bundle the tzinfo-data gem
 gem "tzinfo-data", platforms: %i[ windows jruby ]
 

@@ -30,6 +30,7 @@ ENV RAILS_ENV="production" \
     BUNDLE_PATH="/usr/local/bundle" \
     BUNDLE_WITHOUT="development:test" \
     SOLID_QUEUE_IN_PUMA="1" \
+    SWISSEPH_LIB="/usr/local/lib/libswe.so" \
     LD_PRELOAD="/usr/local/lib/libjemalloc.so"
 
 # Throw-away build stage to reduce size of final image
@@ -40,8 +41,13 @@ RUN apt-get update -qq && \
     apt-get install --no-install-recommends -y build-essential git libpq-dev libyaml-dev pkg-config && \
     rm -rf /var/lib/apt/lists /var/cache/apt/archives
 
+# Compile the Swiss Ephemeris library from vendor/swisseph. Its own layer, so it is only rebuilt when
+# those sources change. The task needs neither Rails nor the bundle.
+COPY vendor/swisseph ./vendor/swisseph
+COPY lib/tasks/swisseph.rake ./lib/tasks/swisseph.rake
+RUN rake -f lib/tasks/swisseph.rake swisseph:build SWISSEPH_OUT="${SWISSEPH_LIB}"
+
 # Install application gems
-COPY vendor/* ./vendor/
 COPY Gemfile Gemfile.lock ./
 
 RUN bundle install && \
@@ -73,6 +79,7 @@ USER 1000:1000
 # Copy built artifacts: gems, application
 COPY --chown=rails:rails --from=build "${BUNDLE_PATH}" "${BUNDLE_PATH}"
 COPY --chown=rails:rails --from=build /rails /rails
+COPY --from=build "${SWISSEPH_LIB}" "${SWISSEPH_LIB}"
 
 # Entrypoint makes sure there is a SECRET_KEY_BASE and prepares the database.
 ENTRYPOINT ["/rails/bin/docker-entrypoint"]
