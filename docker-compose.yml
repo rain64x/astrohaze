@@ -5,6 +5,11 @@
 #
 # With a local AI model as well (pulls the model on first start):
 #   docker compose --profile ollama up -d
+
+# A fixed project name, so container and volume names (astrohaze_storage, astrohaze_postgres) and the
+# network (astrohaze_default) do not depend on the name of the folder this file is in.
+name: astrohaze
+
 # Docker keeps everything the services print. Cap it, so the logs cannot fill the disk.
 x-logging: &logging
   driver: json-file
@@ -21,9 +26,7 @@ services:
     ports:
       # Every device on the network can reach the site, unless HOST_BIND in .env says otherwise.
       - "${HOST_BIND:+${HOST_BIND}:}${HOST_PORT:-3000}:80"
-    env_file:
-      - path: .env
-        required: false
+    env_file: .env
     environment:
       # The database connection. Given piece by piece, not as a DATABASE_URL, so that any
       # character is allowed in the password.
@@ -49,7 +52,9 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-astrohaze}
       POSTGRES_DB: astrohaze
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      # Not called pgdata: older checkouts of compose.dev.yml left a volume astrohaze_pgdata behind,
+      # made with other database credentials, which this setup would otherwise pick up.
+      - postgres:/var/lib/postgresql/data
     # Healthy once Postgres accepts connections over TCP, the way web connects. Asked without -h, it
     # would answer through the socket during the first start, while a temporary server that takes
     # no TCP connections creates the database, and web would start too early.
@@ -90,5 +95,5 @@ services:
 
 volumes:
   storage:
-  pgdata:
+  postgres:
   ollama:
