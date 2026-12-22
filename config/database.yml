@@ -17,7 +17,10 @@ default: &default
   encoding: unicode
   # For details on connection pooling, see Rails configuration guide
   # https://guides.rubyonrails.org/configuring.html#database-pooling
-  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+  # One connection per Puma thread (RAILS_MAX_THREADS, 3 by default, see config/puma.rb), plus 10 for
+  # the background jobs that run in the same process: 3 job threads, their polling and heartbeats,
+  # the dispatcher and the scheduler. Connections are only opened when needed.
+  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS", 3).to_i + 10 %>
 
 
 development:
