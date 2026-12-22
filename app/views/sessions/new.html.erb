@@ -17,12 +17,13 @@
         </fieldset>
       <% end %>
 
-      <p class="text-sm text-base-content/70">
-        <%= safe_join([
-          (link_to("Forgot password?", new_password_path, class: "link") if password_reset_available?),
-          (safe_join([ "New here? ", link_to("Create an account", new_registration_path, class: "link") ]) if signups_allowed?)
-        ].compact, " · ") %>
-      </p>
+      <% links = [
+           (link_to("Forgot password?", new_password_path, class: "link") if password_reset_available?),
+           (safe_join([ "New here? ", link_to("Create an account", new_registration_path, class: "link") ]) if signups_allowed?)
+         ].compact %>
+      <% if links.any? %>
+        <p class="text-sm text-base-content/70"><%= safe_join(links, " · ") %></p>
+      <% end %>
     </div>
   </div>
 </div>
