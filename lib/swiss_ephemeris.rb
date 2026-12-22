@@ -2,10 +2,12 @@ require "monitor"
 
 # Ruby bindings for the vendored Swiss Ephemeris (vendor/swisseph), loaded through FFI.
 #
-# The C library keeps global state: the ephemeris path, the sidereal mode and its open data files. It
-# is built with -DTLSOFF (see lib/tasks/swisseph.rake) so that state is shared by the whole process,
-# and every method here runs inside one lock. Calls that depend on the sidereal mode set it themselves
-# inside that lock, so no caller relies on state another thread may have changed.
+# The C library keeps state between calls: the ephemeris path, the sidereal mode and its open data
+# files. By default it keeps one copy per native thread, and the path is set once per process (see
+# prepare), so threads other than the first would not see it. libswe is therefore built with -DTLSOFF
+# (see lib/tasks/swisseph.rake): one copy for the whole process, and every method here runs inside one
+# lock. Calls that depend on the sidereal mode set it themselves inside that lock, so no caller relies
+# on state another thread may have changed.
 module SwissEphemeris
   ROOT = File.expand_path("..", __dir__)
   BUILD_PATH = File.join(ROOT, "tmp/swisseph/libswe.so")

@@ -136,6 +136,19 @@ class SwissEphemerisTest < ActiveSupport::TestCase
     end
   end
 
+  test "a new thread finds the data files this process already opened" do
+    SwissEphemeris.calc_ut(J2000, SwissEphemeris::SUN) # sets the ephemeris path, in this thread
+
+    error = Thread.new do
+      SwissEphemeris.calc_ut(J2000 + 1, SwissEphemeris::SUN)
+      nil
+    rescue SwissEphemeris::DataFilesNotFound => e
+      e
+    end.value
+
+    assert_nil error, "a thread other than the first lost the ephemeris path: libswe was built without -DTLSOFF"
+  end
+
   test "a sidereal position does not depend on the mode another caller left behind" do
     expected = SwissEphemeris.calc_ut(J2000, SwissEphemeris::MOON, sidereal: :lahiri).longitude
     SwissEphemeris.synchronize { SwissEphemeris::Native.swe_set_sid_mode(0, 0, 0) }
