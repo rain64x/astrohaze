@@ -2,7 +2,8 @@ module Astro
   # Divisional charts (vargas): each sign is cut into parts, and each part is given a sign of its own.
   # Ported from divisional_charts.py on main, for the ten charts it calculates. As in the old app they
   # are worked out from the D1 longitudes when shown, not stored. Where the old code broke Parashara's
-  # rules it is fixed, each in its own commit: D16 counts from Aries, Leo or Sagittarius.
+  # rules it is fixed, each in its own commit: D16 counts from Aries, Leo or Sagittarius, and D30 puts
+  # each band in its ruler's sign.
   module DivisionalCharts
     # One body in a divisional chart: its sign, and its degree in that sign (its place in the part,
     # stretched to 30°).
@@ -55,10 +56,12 @@ module Astro
       "D60" => ->(sign) { sign }
     }.freeze
 
-    # D30 has unequal parts: [where each ends, in degrees; its sign, counted on from the body's sign].
+    # D30 has five unequal bands, ruled in odd signs by Mars, Saturn, Jupiter, Mercury and Venus, and in
+    # even signs the other way round. Each band goes to its ruler's odd sign in odd signs and to its even
+    # sign in even signs: [where the band ends, in degrees; the sign's index].
     TRIMSAMSA = {
-      odd: [ [ 5, 0 ], [ 10, 6 ], [ 18, 8 ], [ 25, 2 ], [ 30, 4 ] ],
-      even: [ [ 5, 4 ], [ 12, 2 ], [ 20, 8 ], [ 25, 6 ], [ 30, 0 ] ]
+      odd: [ [ 5, 0 ], [ 10, 10 ], [ 18, 8 ], [ 25, 2 ], [ 30, 6 ] ],  # Aries, Aquarius, Sagittarius, Gemini, Libra
+      even: [ [ 5, 1 ], [ 12, 5 ], [ 20, 11 ], [ 25, 9 ], [ 30, 7 ] ]  # Taurus, Virgo, Pisces, Capricorn, Scorpio
     }.freeze
 
     module_function
@@ -87,8 +90,9 @@ module Astro
 
     def trimsamsa(sign, degree)
       bands = TRIMSAMSA.fetch(sign.even? ? :odd : :even)
-      _, offset = bands.find { |ends, _| degree < ends } || bands.last
-      Position.new(sign_index: (sign + offset) % 12, degree: (degree % 1) * 30)
+      _, sign_index = bands.find { |ends, _| degree < ends } || bands.last
+      # The old code's degree, kept: classical texts give a D30 sign but no degree within it.
+      Position.new(sign_index:, degree: (degree % 1) * 30)
     end
 
     def unknown(type)

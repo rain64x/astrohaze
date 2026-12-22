@@ -44,7 +44,7 @@ class Astro::ChartCalculatorTest < ActiveSupport::TestCase
         charts = calculator.divisional_charts
         old.fetch("positions").each do |body, position|
           new = charts.fetch(type).positions.fetch(body)
-          assert_equal position.fetch("sign"), new.sign, "#{type} #{body}" unless type == "D16" # fixed in M4-10
+          assert_equal position.fetch("sign"), new.sign, "#{type} #{body}" unless %w[D16 D30].include?(type) # fixed in M4-10 and M4-11
           # Each chart stretches a part to 30°, and so stretches the engines' difference with it.
           assert_in_delta position.fetch("degree"), new.degree, TOLERANCE * type.delete_prefix("D").to_i, "#{type} #{body}"
         end

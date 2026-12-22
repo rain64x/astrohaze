@@ -3,7 +3,7 @@ require "test_helper"
 class Astro::DivisionalChartsTest < ActiveSupport::TestCase
   FIXTURES = Dir[Rails.root.join("test/fixtures/golden/*.json")].sort
   # Charts whose signs the old code got wrong, fixed since; their degrees are still the old ones.
-  FIXED_SIGNS = %w[D16].freeze
+  FIXED_SIGNS = %w[D16 D30].freeze
 
   def without_fixed_signs(charts)
     charts.to_h do |type, chart|
@@ -62,6 +62,19 @@ class Astro::DivisionalChartsTest < ActiveSupport::TestCase
     assert_equal [ "Leo", 16.0 ], place("D16", 31.0)            # Taurus 1°: 1st part from Leo (old code: Virgo)
     assert_equal [ "Aries", 8.0 ], place("D16", 248.0)          # Sagittarius 8°: 5th part from Sagittarius (old code: Sagittarius)
     assert_equal [ "Pisces", 22.0 ], place("D16", 359.5)        # Pisces 29°30': 16th part from Sagittarius (old code: Aquarius)
+  end
+
+  test "trimsamsa: each band goes to its ruler's sign, the odd one in odd signs and the even one in even signs" do
+    # Gemini (odd): Mars, Saturn, Jupiter, Mercury, Venus. The old code counted on from Gemini instead.
+    assert_equal %w[Aries Aquarius Sagittarius Gemini Libra], [ 64.0, 69.0, 77.0, 84.0, 89.0 ].map { place("D30", it).first }
+    # Cancer (even): Venus, Mercury, Jupiter, Saturn, Mars.
+    assert_equal %w[Taurus Virgo Pisces Capricorn Scorpio], [ 94.0, 101.0, 109.0, 114.0, 119.0 ].map { place("D30", it).first }
+    # The bands end where the old code had them.
+    assert_equal %w[Aries Aquarius Aquarius Sagittarius Sagittarius Gemini Gemini Libra],
+      [ 64.999, 65.0, 69.999, 70.0, 77.999, 78.0, 84.999, 85.0 ].map { place("D30", it).first }
+    assert_equal %w[Taurus Virgo Virgo Pisces Pisces Capricorn Capricorn Scorpio],
+      [ 94.999, 95.0, 101.999, 102.0, 109.999, 110.0, 114.999, 115.0 ].map { place("D30", it).first }
+    assert_equal [ "Aries", 15.0 ], place("D30", 2.5) # the old degree: the fraction of a degree times 30
   end
 
   test "D1 is the birth chart itself" do
