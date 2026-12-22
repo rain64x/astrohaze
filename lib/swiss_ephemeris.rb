@@ -88,7 +88,7 @@ module SwissEphemeris
     def calc_ut(jd, body, sidereal: nil)
       synchronize do
         flags = SEFLG_SWIEPH | SEFLG_SPEED
-        flags |= SEFLG_SIDEREAL if use_sidereal_mode(sidereal)
+        flags |= apply_sidereal_mode(sidereal) if sidereal
         xx = FFI::MemoryPointer.new(:double, 6)
         serr = FFI::MemoryPointer.new(:char, 256)
         result = Native.swe_calc_ut(jd.to_f, body, flags, xx, serr)
@@ -108,7 +108,7 @@ module SwissEphemeris
       raise ArgumentError, "house system must be one ASCII letter, got #{system.inspect}" unless system.to_s.match?(/\A[A-Za-z]\z/)
 
       synchronize do
-        flags = use_sidereal_mode(sidereal) ? SEFLG_SIDEREAL : 0
+        flags = sidereal ? apply_sidereal_mode(sidereal) : 0
         cusps = FFI::MemoryPointer.new(:double, 37)
         ascmc = FFI::MemoryPointer.new(:double, 10)
         result = Native.swe_houses_ex(jd.to_f, flags, latitude.to_f, longitude.to_f, system.ord, cusps, ascmc)
@@ -118,10 +118,10 @@ module SwissEphemeris
     end
 
     # The ayanamsa (degrees between the tropical and the sidereal zodiac) at a Julian Day (UT),
-    # without nutation.
+    # without nutation. mode names a SIDEREAL_MODES key.
     def ayanamsa_ut(jd, mode: :lahiri)
       synchronize do
-        use_sidereal_mode(mode)
+        apply_sidereal_mode(mode)
         Native.swe_get_ayanamsa_ut(jd.to_f)
       end
     end
@@ -138,12 +138,12 @@ module SwissEphemeris
         @prepared_pid = Process.pid
       end
 
-      def use_sidereal_mode(name)
-        return false if name.nil?
-
+      # Sets the sidereal mode a SIDEREAL_MODES key names and returns the flag that asks for it. nil is
+      # an error like any unknown name: it must never mean "whatever mode the last caller set".
+      def apply_sidereal_mode(name)
         mode = SIDEREAL_MODES.fetch(name) { raise ArgumentError, "unknown sidereal mode #{name.inspect}" }
         Native.swe_set_sid_mode(mode, 0.0, 0.0)
-        true
+        SEFLG_SIDEREAL
       end
   end
 end

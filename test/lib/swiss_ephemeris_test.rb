@@ -57,7 +57,15 @@ class SwissEphemerisTest < ActiveSupport::TestCase
 
   test "rejects unknown sidereal modes and house systems" do
     assert_raises(ArgumentError) { SwissEphemeris.calc_ut(J2000, SwissEphemeris::SUN, sidereal: :raman) }
+    assert_raises(ArgumentError) { SwissEphemeris.ayanamsa_ut(J2000, mode: :raman) }
     assert_raises(ArgumentError) { SwissEphemeris.houses(J2000, 0, 0, system: "PP") }
+  end
+
+  test "the ayanamsa needs a mode and never reports the one another caller left behind" do
+    SwissEphemeris.synchronize { SwissEphemeris::Native.swe_set_sid_mode(0, 0, 0) } # Fagan/Bradley
+
+    error = assert_raises(ArgumentError) { SwissEphemeris.ayanamsa_ut(J2000, mode: nil) }
+    assert_includes error.message, "unknown sidereal mode nil"
   end
 
   test "errors from the library are raised with its message" do
