@@ -11,6 +11,10 @@ module SwissEphemeris
   BUILD_PATH = File.join(ROOT, "tmp/swisseph/libswe.so")
   # Swiss Ephemeris' own SE_EPHE_PATH environment variable, when set, takes precedence over this.
   EPHE_PATH = File.join(ROOT, "vendor/ephe")
+  # The Julian Days (UT) the data files in vendor/ephe cover, one day inside their edges: 1800-01-02 to
+  # 2399-12-31. Outside them Swiss Ephemeris falls back to its built-in Moshier ephemeris; inside them
+  # that fallback means the files were not found, and calc_ut raises DataFilesNotFound.
+  EPHE_RANGE = 2378497.5..2597640.5
 
   SUN = 0
   MOON = 1
@@ -32,13 +36,14 @@ module SwissEphemeris
 
   class Error < StandardError; end
   class LibraryNotFound < Error; end
+  class DataFilesNotFound < Error; end
 
   # One body's position. Longitudes and latitudes are in degrees, distance in AU, speeds per day.
   Position = Data.define(:longitude, :latitude, :distance, :longitude_speed, :latitude_speed, :distance_speed, :flags) do
     def retrograde? = longitude_speed.negative?
 
-    # True when the date lies outside the vendored ephemeris files (1800-2400) and Swiss Ephemeris
-    # fell back to its less precise built-in Moshier ephemeris.
+    # True when the date lies outside the data files' years (EPHE_RANGE) and Swiss Ephemeris fell back
+    # to its less precise built-in Moshier ephemeris.
     def moshier? = flags.anybits?(SEFLG_MOSEPH)
   end
 
@@ -102,6 +107,10 @@ module SwissEphemeris
         if result.negative?
           message = serr.read_string
           raise Error, message.empty? ? "swe_calc_ut failed for body #{body} at JD #{jd}" : message
+        end
+        if result.anybits?(SEFLG_MOSEPH) && EPHE_RANGE.cover?(jd)
+          raise DataFilesNotFound, "#{serr.read_string.split.join(" ")} The data files cover JD #{jd}, so they are missing " \
+            "or the path is wrong: check #{EPHE_PATH} and the SE_EPHE_PATH environment variable."
         end
 
         longitude, latitude, distance, longitude_speed, latitude_speed, distance_speed = xx.read_array_of_double(6)

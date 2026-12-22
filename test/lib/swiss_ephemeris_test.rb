@@ -26,6 +26,31 @@ class SwissEphemerisTest < ActiveSupport::TestCase
     assert SwissEphemeris.calc_ut(SwissEphemeris.julday(1600, 1, 1, 0), SwissEphemeris::SUN).moshier?
   end
 
+  test "the data files cover the whole of EPHE_RANGE" do
+    [ SwissEphemeris::EPHE_RANGE.begin, SwissEphemeris::EPHE_RANGE.end ].each do |jd|
+      [ SwissEphemeris::SUN, SwissEphemeris::MOON, SwissEphemeris::MERCURY, SwissEphemeris::VENUS,
+        SwissEphemeris::MARS, SwissEphemeris::JUPITER, SwissEphemeris::SATURN ].each do |body|
+        assert_not SwissEphemeris.calc_ut(jd, body).moshier?, "body #{body} at JD #{jd}"
+      end
+    end
+  end
+
+  test "inside the data files' years a fallback to Moshier raises, and SE_EPHE_PATH comes first" do
+    outside, error = in_forked_child do
+      ENV["SE_EPHE_PATH"] = __dir__ # a real directory with no data files in it
+      outside = SwissEphemeris.calc_ut(SwissEphemeris.julday(1600, 1, 1, 0), SwissEphemeris::SUN)
+      begin
+        SwissEphemeris.calc_ut(J2000, SwissEphemeris::SUN)
+      rescue SwissEphemeris::DataFilesNotFound => e
+        [ outside.moshier?, e.message ]
+      end
+    end
+
+    assert outside, "outside 1800-2400 the fallback is still allowed"
+    assert_match(/sepl_18\.se1.* not found in PATH '#{Regexp.escape(__dir__)}/, error)
+    assert_includes error, "SE_EPHE_PATH"
+  end
+
   test "sidereal positions use the Lahiri ayanamsa" do
     ayanamsa = SwissEphemeris.ayanamsa_ut(J2000)
     sidereal = SwissEphemeris.calc_ut(J2000, SwissEphemeris::SUN, sidereal: :lahiri)
