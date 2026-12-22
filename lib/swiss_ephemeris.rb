@@ -81,17 +81,24 @@ module SwissEphemeris
 
     # Julian Day (UT) of a Gregorian date; hour is the decimal hour in UT.
     def julday(year, month, day, hour)
-      synchronize { Native.swe_julday(year, month, day, hour.to_f, GREGORIAN) }
+      { year:, month:, day: }.each do |name, value|
+        raise ArgumentError, "#{name} must be an Integer, got #{value.inspect}" unless value.is_a?(Integer)
+      end
+      hour = number(hour, "hour")
+
+      synchronize { Native.swe_julday(year, month, day, hour, GREGORIAN) }
     end
 
     # Position of a body at a Julian Day (UT). Tropical unless sidereal: names a SIDEREAL_MODES key.
     def calc_ut(jd, body, sidereal: nil)
+      jd = number(jd, "jd")
+
       synchronize do
         flags = SEFLG_SWIEPH | SEFLG_SPEED
         flags |= apply_sidereal_mode(sidereal) if sidereal
         xx = FFI::MemoryPointer.new(:double, 6)
         serr = FFI::MemoryPointer.new(:char, 256)
-        result = Native.swe_calc_ut(jd.to_f, body, flags, xx, serr)
+        result = Native.swe_calc_ut(jd, body, flags, xx, serr)
         if result.negative?
           message = serr.read_string
           raise Error, message.empty? ? "swe_calc_ut failed for body #{body} at JD #{jd}" : message
@@ -105,13 +112,17 @@ module SwissEphemeris
     # Ascendant, MC and house cusps for a Julian Day (UT) and a place (degrees, north and east
     # positive). system: Swiss Ephemeris' one-letter house system code, Placidus by default.
     def houses(jd, latitude, longitude, system: "P", sidereal: nil)
-      raise ArgumentError, "house system must be one ASCII letter, got #{system.inspect}" unless system.to_s.match?(/\A[A-Za-z]\z/)
+      jd = number(jd, "jd")
+      latitude = number(latitude, "latitude", -90..90)
+      longitude = number(longitude, "longitude", -180..180)
+      system = system.to_s
+      raise ArgumentError, "house system must be one ASCII letter, got #{system.inspect}" unless system.match?(/\A[A-Za-z]\z/)
 
       synchronize do
         flags = sidereal ? apply_sidereal_mode(sidereal) : 0
         cusps = FFI::MemoryPointer.new(:double, 37)
         ascmc = FFI::MemoryPointer.new(:double, 10)
-        result = Native.swe_houses_ex(jd.to_f, flags, latitude.to_f, longitude.to_f, system.ord, cusps, ascmc)
+        result = Native.swe_houses_ex(jd, flags, latitude, longitude, system.ord, cusps, ascmc)
         ascendant, mc = ascmc.read_array_of_double(2)
         Houses.new(ascendant:, mc:, cusps: cusps.read_array_of_double(13).drop(1), porphyry_fallback: result.negative?)
       end
@@ -120,9 +131,11 @@ module SwissEphemeris
     # The ayanamsa (degrees between the tropical and the sidereal zodiac) at a Julian Day (UT),
     # without nutation. mode names a SIDEREAL_MODES key.
     def ayanamsa_ut(jd, mode: :lahiri)
+      jd = number(jd, "jd")
+
       synchronize do
         apply_sidereal_mode(mode)
-        Native.swe_get_ayanamsa_ut(jd.to_f)
+        Native.swe_get_ayanamsa_ut(jd)
       end
     end
 
@@ -136,6 +149,16 @@ module SwissEphemeris
         Native.swe_close if @prepared_pid
         Native.swe_set_ephe_path(EPHE_PATH)
         @prepared_pid = Process.pid
+      end
+
+      # The value as a Float, when it is a finite number (within range, if one is given). Nothing else
+      # may reach the C library, which trusts its inputs: in Ruby, nil.to_f is 0.0 and "1e400".to_f is
+      # Infinity, and both would give a chart for a place or a time nobody asked for.
+      def number(value, name, range = nil)
+        float = Float(value) if value.is_a?(Numeric)
+        return float if float&.finite? && (range.nil? || range.cover?(float))
+
+        raise ArgumentError, "#{name} must be a finite number#{" within #{range}" if range}, got #{value.inspect}"
       end
 
       # Sets the sidereal mode a SIDEREAL_MODES key names and returns the flag that asks for it. nil is

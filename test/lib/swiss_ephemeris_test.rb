@@ -68,6 +68,34 @@ class SwissEphemerisTest < ActiveSupport::TestCase
     assert_includes error.message, "unknown sidereal mode nil"
   end
 
+  test "what is not a finite number never reaches the library" do
+    [ nil, Float::NAN, Float::INFINITY, -Float::INFINITY, "2451545.0" ].each do |bad|
+      assert_raises(ArgumentError) { SwissEphemeris.julday(2000, 1, 1, bad) }
+      assert_raises(ArgumentError) { SwissEphemeris.calc_ut(bad, SwissEphemeris::SUN) }
+      assert_raises(ArgumentError) { SwissEphemeris.ayanamsa_ut(bad) }
+      assert_raises(ArgumentError) { SwissEphemeris.houses(bad, 0, 0) }
+      assert_raises(ArgumentError) { SwissEphemeris.houses(J2000, bad, 0) }
+      assert_raises(ArgumentError) { SwissEphemeris.houses(J2000, 0, bad) }
+    end
+    assert_raises(ArgumentError) { SwissEphemeris.julday(2000.5, 1, 1, 12) }
+    assert_raises(ArgumentError) { SwissEphemeris.julday(2000, "1", 1, 12) }
+  end
+
+  test "houses take any latitude from pole to pole and any longitude from -180 to 180" do
+    assert_raises(ArgumentError) { SwissEphemeris.houses(J2000, 90.001, 0) }
+    assert_raises(ArgumentError) { SwissEphemeris.houses(J2000, 0, -180.001) }
+
+    [ -90, 90 ].each do |latitude|
+      houses = SwissEphemeris.houses(J2000, latitude, 180)
+      assert houses.porphyry_fallback
+      assert houses.cusps.all?(&:finite?)
+    end
+  end
+
+  test "the house system may be a Symbol" do
+    assert_equal SwissEphemeris.houses(J2000, 28.61, 77.21), SwissEphemeris.houses(J2000, 28.61, 77.21, system: :P)
+  end
+
   test "errors from the library are raised with its message" do
     error = assert_raises(SwissEphemeris::Error) { SwissEphemeris.calc_ut(J2000, -5) }
     assert_includes error.message, "illegal planet number -5"
