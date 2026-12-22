@@ -95,6 +95,9 @@ class PasswordsControllerTest < ActionDispatch::IntegrationTest
       follow_redirect!
       assert_select "#flash .alert-error", /not set up on this server/
 
+      get edit_password_path(@user.password_reset_token)
+      assert_redirected_to new_session_path
+
       assert_no_changes -> { @user.reload.password_digest } do
         put password_path(@user.password_reset_token), params: { password: "new-password", password_confirmation: "new-password" }
       end

@@ -36,6 +36,9 @@ services:
       PGDATABASE: astrohaze
       # Plain HTTP unless you say otherwise. Set FORCE_SSL=true in .env once a proxy serves HTTPS.
       FORCE_SSL: ${FORCE_SSL:-false}
+    # Lets the app reach a mail server on this machine as host.docker.internal (see SMTP_ADDRESS).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       # Holds the generated SECRET_KEY_BASE, so sign-ins survive restarts and updates.
       - storage:/rails/storage

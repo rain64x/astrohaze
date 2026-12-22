@@ -28,7 +28,7 @@ docker compose exec web bin/rails runner 'User.create!(email_address: "friend@ex
 
 ### Forgotten password
 
-"Forgot password?" needs a mail server. Fill in the `SMTP_` settings in `.env` and set `APP_HOST` to the address people use to reach the site, then run `docker compose up -d`. Without a mail server the link is hidden, and you set a new password by hand:
+"Forgot password?" needs a mail server. Fill in the `SMTP_` settings in `.env`, set `MAIL_FROM` to an address your mail provider lets you send from (often the address you log in with), and set `APP_HOST` to the address people use to reach the site. Then run `docker compose up -d`. Without a mail server the link is hidden, and you set a new password by hand:
 
 ```sh
 docker compose exec web bin/rails runner 'User.find_by!(email_address: "you@example.com").update!(password: "a-new-password")'
