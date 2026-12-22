@@ -81,11 +81,13 @@ services:
       retries: 6
       start_period: 10s
 
-  # Downloads the model once, then exits. Waits for the server, and tries again if the download fails.
+  # Downloads the model once, then exits. Waits for the server, and tries again up to five times if
+  # the download fails (a misspelt OLLAMA_MODEL fails every time; `docker compose logs ollama-pull`).
   ollama-pull:
     profiles: ["ollama"]
     image: ollama/ollama
-    restart: on-failure
+    restart: on-failure:5
+    logging: *logging
     depends_on:
       ollama:
         condition: service_healthy
