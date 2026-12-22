@@ -39,6 +39,10 @@ Rails.application.configure do
   # The health check answers on plain HTTP, so Docker can reach it inside the container.
   config.ssl_options = { redirect: { exclude: ->(request) { request.path == "/up" } } }
 
+  # Only Thruster, Docker's networks and TRUSTED_PROXIES may say who the visitor is (see
+  # lib/trusted_proxies.rb), so nobody can pick their own address to get past the rate limits.
+  config.action_dispatch.trusted_proxies = TrustedProxies.fetch
+
   # Log to STDOUT with the current request id as a default log tag.
   config.log_tags = [ :request_id ]
   config.logger   = ActiveSupport::TaggedLogging.logger(STDOUT)

@@ -1,6 +1,7 @@
 require_relative "boot"
 require_relative "../lib/env_flag"
 require_relative "../lib/mail_settings"
+require_relative "../lib/trusted_proxies"
 
 require "rails/all"
 
