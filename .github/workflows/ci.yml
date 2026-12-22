@@ -234,6 +234,17 @@ jobs:
             puts "Swiss Ephemeris #{SwissEphemeris.version}: Sun at J2000 #{sun.longitude.round(6)}"
           '
 
+      - name: Check the time zone history in the image
+        run: |
+          set -euo pipefail
+          # Births before 1970 need the history of zones tzdata has merged, which only a tzdata built with
+          # backzone keeps (Debian's does, the tzinfo-data gem does not). Amsterdam in 1930 was UTC+0:19:32.
+          docker compose exec -T web bin/rails runner '
+            birth = Astro::BirthMoment.new(date: Date.new(1930, 1, 15), time: "12:00", time_zone: "Europe/Amsterdam")
+            abort "no pre-1970 history: Amsterdam in 1930 is UTC+#{birth.utc_offset}s, not +1172s" unless birth.utc_offset == 1172
+            puts "Amsterdam in 1930: UTC+#{birth.utc_offset}s (#{TZInfo::DataSource.get.class})"
+          '
+
       - name: Check what the README promises
         run: |
           set -euo pipefail

@@ -23,7 +23,9 @@ gem "bcrypt", "~> 3.1.7"
 # Calls the Swiss Ephemeris C library (vendor/swisseph, built by `bin/rails swisseph:build`) [https://github.com/ffi/ffi]
 gem "ffi", "~> 1.17"
 
-# Windows does not include zoneinfo files, so bundle the tzinfo-data gem
+# Windows does not include zoneinfo files, so bundle the tzinfo-data gem. Not on Linux, on purpose: the gem
+# drops the pre-1970 history of zones tzdata has merged (Amsterdam into Brussels, Reykjavik into Abidjan),
+# and birth charts need it. Debian's tzdata, which the images use, keeps it.
 gem "tzinfo-data", platforms: %i[ windows jruby ]
 
 # Use the database-backed adapters for Rails.cache, Active Job, and Action Cable
