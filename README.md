@@ -20,18 +20,18 @@ The database is created on the first start, and so is the secret that signs the 
 
 Anyone who can open the site can create an account. Once you have yours, set `ALLOW_SIGNUPS=false` in `.env` and run `docker compose up -d`. The sign-up links disappear.
 
-To add an account while sign-ups are closed:
+To add an account while sign-ups are closed (it asks for the password twice and does not show it):
 
 ```sh
-docker compose exec web bin/rails runner 'User.create!(email_address: "friend@example.com", password: "at-least-8-characters")'
+docker compose exec web bin/rails users:add EMAIL=friend@example.com
 ```
 
 ### Forgotten password
 
-"Forgot password?" needs a mail server. Fill in the `SMTP_` settings in `.env`, set `MAIL_FROM` to an address your mail provider lets you send from (often the address you log in with), and set `APP_HOST` to the address people use to reach the site. Then run `docker compose up -d`. Without a mail server the link is hidden, and you set a new password by hand:
+"Forgot password?" needs a mail server. Fill in the `SMTP_` settings in `.env`, set `MAIL_FROM` to an address your mail provider lets you send from (often the address you log in with), and set `APP_HOST` to the address people use to reach the site. Then run `docker compose up -d`. Without a mail server the link is hidden, and you set a new password by hand. This also signs the account out everywhere:
 
 ```sh
-docker compose exec web bin/rails runner 'User.find_by!(email_address: "you@example.com").update!(password: "a-new-password")'
+docker compose exec web bin/rails users:password EMAIL=you@example.com
 ```
 
 ### HTTPS and a real domain
