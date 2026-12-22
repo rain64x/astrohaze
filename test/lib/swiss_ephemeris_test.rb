@@ -139,6 +139,28 @@ class SwissEphemerisTest < ActiveSupport::TestCase
     results.each { |result| assert_equal expected, result }
   end
 
+  test "a forked child opens the data files again before its first calculation" do
+    jds = [ J2000, J2000 + 1000.25, J2000 - 30_000.5 ]
+    moon = -> { jds.map { |jd| SwissEphemeris.calc_ut(jd, SwissEphemeris::MOON).longitude } }
+    expected = moon.call # this process has its data files open now
+
+    reopened, longitudes = in_forked_child do
+      paths = []
+      spy = Module.new do
+        define_method(:swe_set_ephe_path) do |path|
+          paths << path
+          super(path)
+        end
+      end
+      SwissEphemeris::Native.singleton_class.prepend(spy)
+      [ paths, moon.call ]
+    end
+
+    assert_equal [ SwissEphemeris::EPHE_PATH ], reopened, "the child must open its own files, once"
+    assert_equal expected, longitudes
+    assert_equal expected, moon.call, "the child closing its copies must not disturb this process"
+  end
+
   test "a missing library is reported with how to build it" do
     error = assert_raises(SwissEphemeris::LibraryNotFound) do
       SwissEphemeris.library_path({}, build_path: "/nonexistent/libswe.so")
@@ -155,4 +177,33 @@ class SwissEphemerisTest < ActiveSupport::TestCase
   test "SWISSEPH_LIB wins over the default build" do
     assert_equal __FILE__, SwissEphemeris.library_path({ "SWISSEPH_LIB" => __FILE__ }, build_path: "/nonexistent/libswe.so")
   end
+
+  private
+    # Runs the block in a forked child and returns what it returns, so a test can change the library's
+    # state there without touching this process. The child never runs at_exit hooks (the test runner).
+    def in_forked_child
+      skip "fork is not available here" unless Process.respond_to?(:fork)
+
+      reader, writer = IO.pipe(binmode: true) # Marshal data, never transcoded
+      pid = fork do
+        reader.close
+        outcome = begin
+          [ :ok, yield ]
+        rescue Exception => e # rubocop:disable Lint/RescueException -- report anything, the child must exit!
+          [ :raised, e.full_message(highlight: false) ]
+        end
+        writer.write(Marshal.dump(outcome))
+      ensure
+        exit!(0)
+      end
+      writer.close
+      answer = reader.read
+      flunk "the forked child exited without an answer" if answer.empty?
+      status, value = Marshal.load(answer)
+      flunk "the forked child raised:\n#{value}" if status == :raised
+      value
+    ensure
+      reader&.close
+      Process.wait(pid) if pid
+    end
 end
