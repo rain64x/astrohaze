@@ -1,5 +1,9 @@
 # See https://git-scm.com/docs/gitattributes for more about git attribute files.
 
+# Text files keep LF line endings in every checkout, also on Windows. The scripts in bin/ run
+# inside Linux containers, where a CR at the end of the first line stops them from starting.
+* text=auto eol=lf
+
 # Mark the database schema as having been generated.
 db/schema.rb linguist-generated
 
