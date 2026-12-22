@@ -2,17 +2,28 @@ require "test_helper"
 
 class Astro::DivisionalChartsTest < ActiveSupport::TestCase
   FIXTURES = Dir[Rails.root.join("test/fixtures/golden/*.json")].sort
+  # Charts whose signs the old code got wrong, fixed since; their degrees are still the old ones.
+  FIXED_SIGNS = %w[D16].freeze
+
+  def without_fixed_signs(charts)
+    charts.to_h do |type, chart|
+      next [ type, chart ] unless FIXED_SIGNS.include?(type)
+
+      [ type, chart.merge("positions" => chart.fetch("positions").transform_values { it.except("sign", "sign_num") }) ]
+    end
+  end
 
   FIXTURES.each do |path|
     name = File.basename(path, ".json")
 
     # Fed the fixture's own longitudes, so this checks the division rules apart from the ephemeris. The
     # arithmetic is the same IEEE arithmetic as Python's, so even the degrees match to the last bit.
-    test "#{name}: every divisional chart matches the old code exactly" do
+    test "#{name}: every divisional chart matches the old code exactly, apart from the fixed signs" do
       golden = JSON.parse(File.read(path))
       longitudes = golden.dig("chart", "planets").transform_values { it.fetch("longitude") }
+      actual = Astro::DivisionalCharts.all(longitudes).transform_values(&:as_json)
 
-      assert_equal golden.fetch("divisional"), Astro::DivisionalCharts.all(longitudes).transform_values(&:as_json)
+      assert_equal without_fixed_signs(golden.fetch("divisional")), without_fixed_signs(actual)
     end
   end
 
@@ -43,6 +54,14 @@ class Astro::DivisionalChartsTest < ActiveSupport::TestCase
     assert_equal [ "Leo", 12.0 ], place("D24", 60.5)          # Gemini 0°30': 1st part from Leo
     assert_equal [ "Cancer", 12.0 ], place("D24", 90.5)       # Cancer 0°30': 1st part from Cancer
     assert_equal [ "Taurus", 15.0 ], place("D60", 0.75)       # Aries 0°45': 2nd part from Aries
+  end
+
+  test "shodasamsa: movable signs count from Aries, fixed from Leo, dual from Sagittarius" do
+    assert_equal [ "Aries", 16.0 ], place("D16", 91.0)          # Cancer 1°: 1st part from Aries (old code: Cancer)
+    assert_equal [ "Gemini", 20.0 ], place("D16", 5.0)          # Aries 5°: 3rd part from Aries (the one sign the old code got right)
+    assert_equal [ "Leo", 16.0 ], place("D16", 31.0)            # Taurus 1°: 1st part from Leo (old code: Virgo)
+    assert_equal [ "Aries", 8.0 ], place("D16", 248.0)          # Sagittarius 8°: 5th part from Sagittarius (old code: Sagittarius)
+    assert_equal [ "Pisces", 22.0 ], place("D16", 359.5)        # Pisces 29°30': 16th part from Sagittarius (old code: Aquarius)
   end
 
   test "D1 is the birth chart itself" do

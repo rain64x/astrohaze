@@ -1,7 +1,8 @@
 module Astro
   # Divisional charts (vargas): each sign is cut into parts, and each part is given a sign of its own.
-  # Ported 1:1 from divisional_charts.py on main, for the ten charts it calculates. As in the old app
-  # they are worked out from the D1 longitudes when shown, not stored.
+  # Ported from divisional_charts.py on main, for the ten charts it calculates. As in the old app they
+  # are worked out from the D1 longitudes when shown, not stored. Where the old code broke Parashara's
+  # rules it is fixed, each in its own commit: D16 counts from Aries, Leo or Sagittarius.
   module DivisionalCharts
     # One body in a divisional chart: its sign, and its degree in that sign (its place in the part,
     # stretched to 30°).
@@ -48,7 +49,7 @@ module Astro
       "D9" => ->(sign) { sign + [ 0, 8, 4 ][sign % 3] },  # movable from themselves, fixed from the 9th, dual from the 5th
       "D10" => ->(sign) { sign.even? ? sign : sign + 8 }, # odd signs from themselves, even from the 9th
       "D12" => ->(sign) { sign },
-      "D16" => ->(sign) { sign + [ 0, 4, 8 ][sign % 3] }, # movable from themselves, fixed from the 5th, dual from the 9th
+      "D16" => ->(sign) { [ 0, 4, 8 ][sign % 3] },        # movable from Aries, fixed from Leo, dual from Sagittarius
       "D20" => ->(sign) { [ 0, 8, 4 ][sign % 3] },        # movable from Aries, fixed from Sagittarius, dual from Leo
       "D24" => ->(sign) { sign.even? ? 4 : 3 },           # odd signs from Leo, even from Cancer
       "D60" => ->(sign) { sign }
