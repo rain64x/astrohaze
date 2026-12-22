@@ -31,7 +31,8 @@ class Astro::VimshottariTest < ActiveSupport::TestCase
 
     assert_in_delta 7.0, rohini.balance, 1e-9
     assert_equal Time.utc(2007, 1, 1, 6), rohini.mahadashas.first.ends_at
-    assert_equal({ "lord" => "Moon", "start" => "2000-01-01", "end" => "2007-01-01", "years" => 10 }, rohini.as_json.dig("periods", 0))
+    assert_equal({ "lord" => "Moon", "start" => "2000-01-01", "end" => "2007-01-01", "years" => 10 },
+      rohini.as_json.dig("periods", 0).except("antardashas"))
     # 3 years before birth: 1095.75 days. 1997 to 1999 have no 29 February, so 1996-12-31 18:00 UT.
     assert_equal Time.utc(1996, 12, 31, 18), rohini.cycle_start
     assert_equal Time.utc(2014, 1, 1), rohini.mahadashas.second.ends_at # then Mars, 7 years
@@ -69,6 +70,59 @@ class Astro::VimshottariTest < ActiveSupport::TestCase
     periods.drop(1).each { |period| assert_equal period.years * Astro::Vimshottari::YEAR, period.ends_at - period.starts_at }
     assert_equal cycle.cycle_start + (120 * Astro::Vimshottari::YEAR), periods.last.ends_at
     assert_in_delta cycle.balance * Astro::Vimshottari::YEAR, periods.first.ends_at - periods.first.starts_at, 1e-6
+  end
+
+  # Ketu's 7 years: Ketu/Ketu lasts 7 × 7/120 years (149.14 days, the textbook 4 months 27 days), Ketu/Venus
+  # 7 × 20/120 (1 year 2 months), Ketu/Sun 7 × 6/120 (4 months 6 days). 1/120 of a year is 262,980 s.
+  test "hand-worked: the antardashas of a whole Ketu period" do
+    ketu = dasha(0.0).mahadashas.first
+
+    assert_equal %w[Ketu Venus Sun Moon Mars Rahu Jupiter Saturn Mercury], ketu.antardashas.map(&:lord)
+    assert_equal [ 7 * 7, 7 * 20, 7 * 6 ].map { it * 262_980 }, ketu.antardashas.first(3).map { it.ends_at - it.starts_at }
+  end
+
+  # Moon at 44°: 3 of the Moon's 10 years had gone by at birth. Its antardashas Moon (10/12 year), Mars
+  # (7/12) and Rahu (1.5) fill 2.917 years, so they were over. Jupiter (16/12) runs from 2.917 to 4.25 years
+  # after the cycle began at 1996-12-31 18:00 UT: it is running at birth, and ends 1552.3125 days after
+  # the cycle began, at 2001-04-02 01:30 UT.
+  test "hand-worked: the first mahadasha keeps only the antardashas from birth on" do
+    moon = dasha(44.0).mahadashas.first
+
+    assert_equal %w[Jupiter Saturn Mercury Ketu Venus Sun], moon.antardashas.map(&:lord)
+    assert_equal BIRTH, moon.antardashas.first.starts_at
+    assert_equal Time.utc(2001, 4, 2, 1, 30), moon.antardashas.first.ends_at
+  end
+
+  test "each mahadasha's antardashas follow each other and fill it" do
+    periods = dasha(100.0).mahadashas
+
+    periods.each do |period|
+      assert_equal period.starts_at, period.antardashas.first.starts_at, period.lord
+      assert_equal period.ends_at, period.antardashas.last.ends_at, period.lord
+      period.antardashas.each_cons(2) { |previous, sub| assert_equal previous.ends_at, sub.starts_at }
+    end
+    assert periods.drop(1).all? { it.antardashas.size == 9 }
+  end
+
+  # Rohini births: Moon until 2007-01-01 06:00 UT, then Mars. Mars/Mars lasts 149.14 days (to 30 May 2007),
+  # then Mars/Rahu 1.05 years.
+  test "the current period is worked out for the time asked about" do
+    rohini = dasha(44.0)
+    lords = ->(time) { rohini.current(time).then { [ it.mahadasha.lord, it.antardasha.lord ] } }
+
+    assert_equal %w[Moon Jupiter], lords.(Time.utc(2000, 6, 1))
+    assert_equal %w[Mars Mars], lords.(Time.utc(2007, 1, 1, 6)) # the moment Mars begins
+    assert_equal %w[Mars Rahu], lords.(Time.utc(2008, 1, 1))
+    assert_equal lords.(Time.utc(2000, 6, 1)), lords.(Time.new(2000, 6, 1, 5, 30, 0, "+05:30"))
+    assert_nil rohini.current(BIRTH - 1)
+    assert_nil rohini.current(rohini.cycle_start + (120 * Astro::Vimshottari::YEAR))
+  end
+
+  test "the current period defaults to now and is not part of the stored shape" do
+    newborn = dasha(44.0, Time.now - 3600)
+
+    assert_equal %w[Moon Jupiter], [ newborn.current.mahadasha.lord, newborn.current.antardasha.lord ]
+    assert_not newborn.as_json.to_s.include?("current")
   end
 
   test "dates are UTC calendar dates" do
