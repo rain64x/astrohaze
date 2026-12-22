@@ -36,8 +36,11 @@ Rails.application.configure do
   # FORCE_SSL=false to serve plain HTTP, for example on a home network without a proxy.
   config.assume_ssl = config.force_ssl = EnvFlag.fetch("FORCE_SSL", default: true)
 
-  # The health check answers on plain HTTP, so Docker can reach it inside the container.
-  config.ssl_options = { redirect: { exclude: ->(request) { request.path == "/up" } } }
+  # Browsers that saw the site over HTTPS use only HTTPS for its host name for the next two years
+  # (HSTS). Rails would extend that to every subdomain of the host, which may well serve other things
+  # over plain HTTP, so it is limited to the host itself. Nothing is ever redirected to HTTPS: with
+  # assume_ssl every request already counts as HTTPS, so the health check on /up keeps working.
+  config.ssl_options = { hsts: { subdomains: false } }
 
   # Only Thruster, Docker's networks and TRUSTED_PROXIES may say who the visitor is (see
   # lib/trusted_proxies.rb), so nobody can pick their own address to get past the rate limits.

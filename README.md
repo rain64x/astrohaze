@@ -38,7 +38,7 @@ docker compose exec web bin/rails runner 'User.find_by!(email_address: "you@exam
 
 Out of the box the site speaks plain HTTP, which is fine on a home network. To put it on the internet, run a reverse proxy that handles HTTPS in front of it, such as [Caddy](https://caddyserver.com/docs/quick-starts/reverse-proxy) or a [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/), pointing at port 3000. Then set `FORCE_SSL=true` and `APP_HOST=your.domain` in `.env` and run `docker compose up -d`. If the proxy runs on the same machine, also set `HOST_BIND=127.0.0.1`, so the plain HTTP port is no longer open to the network. If it runs on another machine, add that machine's address to `TRUSTED_PROXIES`, so the sign-in limits count each visitor on their own.
 
-Do not set `FORCE_SSL=true` while you still use `http://`: signing in stops working, because the browser will not send the sign-in cookie over plain HTTP.
+Do not set `FORCE_SSL=true` while you still use `http://`: the app then expects HTTPS and refuses every form, so you can no longer sign in. Once a browser has opened the site over HTTPS with `FORCE_SSL=true`, it uses only HTTPS for that name for two years, so give Astrohaze a name of its own, such as `stars.example.org`, not one where other things run over plain HTTP.
 
 ### Updating
 
@@ -76,7 +76,7 @@ The restore replaces what is in the database with the contents of the backup.
 - **See what is happening:** `docker compose logs -f web`
 - **The page does not load:** check `docker compose ps`. `web` should say "healthy"; right after a start it says "starting" for up to a minute.
 - **Port 3000 is taken:** set `HOST_PORT` in `.env` to another port and run `docker compose up -d`.
-- **Signing in does nothing:** you are on `http://` with `FORCE_SSL=true`. Set it to `false`.
+- **Signing in or signing up says "The change you wanted was rejected":** you are on `http://` with `FORCE_SSL=true`. Set it to `false`.
 - **The site will not start after editing `.env`:** on/off settings only take `true` or `false`; the log names the setting it could not read.
 - **Start again from nothing:** `docker compose down -v` deletes the database and every account.
 
