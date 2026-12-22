@@ -24,6 +24,11 @@
 /tmp/pids/*
 !/tmp/pids/.keep
 
+# Ignore database backups (README "Backup"). They hold every account and must not end up in the image.
+/backups/
+*.sql
+*.sql.gz
+
 # Ignore storage (uploaded files in development and any SQLite databases).
 /storage/*
 !/storage/.keep

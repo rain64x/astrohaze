@@ -52,20 +52,28 @@ Database changes are applied when the new version starts.
 ### Backup
 
 ```sh
-docker compose exec -T db pg_dump -U astrohaze --clean --if-exists astrohaze > astrohaze-backup.sql
+docker compose exec -T db pg_dump -U astrohaze -f /tmp/astrohaze-backup.sql astrohaze
+docker compose cp db:/tmp/astrohaze-backup.sql astrohaze-backup.sql
 ```
+
+This writes `astrohaze-backup.sql` into the current folder; keep a copy somewhere else too. The commands work in every shell, PowerShell included. Git and the image build both leave `.sql` files out, so the backup never ends up in a commit or in the app image.
 
 Everything worth keeping is in the database. The secret that signs the sign-in cookies is not in the backup; on a new machine a fresh one is generated, and everyone simply signs in again.
 
-To restore, on the same machine or on a fresh install that has been started once:
+To restore, on the same machine or on a fresh install that has been started once (a newer version than the backup is fine):
 
 ```sh
 docker compose stop web
-docker compose exec -T db psql -U astrohaze -v ON_ERROR_STOP=1 astrohaze < astrohaze-backup.sql
+docker compose cp astrohaze-backup.sql db:/tmp/astrohaze-backup.sql
+docker compose exec -T db dropdb -U astrohaze --if-exists astrohaze_restore
+docker compose exec -T db createdb -U astrohaze astrohaze_restore
+docker compose exec -T db psql -U astrohaze -q -o /dev/null -v ON_ERROR_STOP=1 --single-transaction -f /tmp/astrohaze-backup.sql astrohaze_restore
+docker compose exec -T db dropdb -U astrohaze --force astrohaze
+docker compose exec -T db psql -U astrohaze -d postgres -c "ALTER DATABASE astrohaze_restore RENAME TO astrohaze"
 docker compose start web
 ```
 
-The restore replaces what is in the database with the contents of the backup.
+Run the lines one at a time. The backup is loaded into a new database first; what you have now is replaced only by the last three lines, once the load has worked. If a line before them fails, stop and run `docker compose start web`: everything is as it was. When web starts, it brings a backup from an older version up to date.
 
 ### A local AI model (optional)
 
