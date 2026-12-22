@@ -8,6 +8,28 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "new links to password reset only when the server can send mail" do
+    get new_session_path
+    assert_select "a[href=?]", new_password_path
+
+    with_mail(false) do
+      get new_session_path
+      assert_select "a[href=?]", new_password_path, count: 0
+    end
+  end
+
+  test "with sign-ups closed and no mail, no empty line of links is left under the form" do
+    with_signups(false) do
+      with_mail(false) do
+        get new_session_path
+        assert_select "main p.text-sm", count: 0
+      end
+    end
+
+    get new_session_path
+    assert_select "main p.text-sm", count: 1
+  end
+
   test "create with valid credentials" do
     post session_path, params: { email_address: @user.email_address, password: "password" }
 

@@ -14,6 +14,15 @@ module ActiveSupport
     # Rate limits are counted in the cache; start every test from zero.
     setup { Rails.cache.clear }
 
+    # Run the block with mail (and so password reset) switched on or off, then restore the setting.
+    def with_mail(configured)
+      original = Rails.configuration.x.mail_configured
+      Rails.configuration.x.mail_configured = configured
+      yield
+    ensure
+      Rails.configuration.x.mail_configured = original
+    end
+
     # Run the block with sign-ups switched on or off, then restore the setting.
     def with_signups(allowed)
       original = Rails.configuration.x.allow_signups

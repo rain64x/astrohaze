@@ -1,5 +1,21 @@
 #!/bin/bash -e
 
+# Rails signs cookies with SECRET_KEY_BASE. If none is given, make one on first boot and keep it in
+# the storage volume, so sessions survive restarts and nobody has to invent a secret by hand.
+# config/environments/production.rb reads the file, so `docker compose exec web bin/rails ...` works too.
+if [ -z "${SECRET_KEY_BASE:-}" ]; then
+  key_file="${SECRET_KEY_BASE_FILE:-/rails/storage/secret_key_base}"
+  # A missing file, or one with nothing but spaces in it, gets a new secret.
+  if ! grep -q '[^[:space:]]' "$key_file" 2>/dev/null; then
+    if ! (umask 077 && ruby -rsecurerandom -e 'print SecureRandom.hex(64)' > "$key_file"); then
+      echo "Could not write $key_file. Make $(dirname "$key_file") a volume that user $(id -u) can write to," >&2
+      echo "or set SECRET_KEY_BASE yourself (make one with: openssl rand -hex 64)." >&2
+      exit 1
+    fi
+    echo "Generated a new SECRET_KEY_BASE in $key_file"
+  fi
+fi
+
 # If running the rails server then create or migrate existing database
 if [ "${@: -2:1}" == "./bin/rails" ] && [ "${@: -1:1}" == "server" ]; then
   ./bin/rails db:prepare

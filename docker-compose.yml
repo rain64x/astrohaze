@@ -1,0 +1,104 @@
+# Run Astrohaze on your own machine:
+#   cp .env.example .env
+#   docker compose up -d
+# Then open http://localhost:3000. Settings live in .env; README.md has the full guide.
+#
+# With a local AI model as well (pulls the model on first start):
+#   docker compose --profile ollama up -d
+
+# A fixed project name, so container and volume names (astrohaze_storage, astrohaze_postgres) and the
+# network (astrohaze_default) do not depend on the name of the folder this file is in.
+name: astrohaze
+
+# Docker keeps everything the services print. Cap it, so the logs cannot fill the disk.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+services:
+  web:
+    build: .
+    image: astrohaze
+    restart: unless-stopped
+    logging: *logging
+    ports:
+      # Every device on the network can reach the site, unless HOST_BIND in .env says otherwise.
+      - "${HOST_BIND:+${HOST_BIND}:}${HOST_PORT:-3000}:80"
+    env_file: .env
+    environment:
+      # The database connection. Given piece by piece, not as a DATABASE_URL, so that any
+      # character is allowed in the password.
+      PGHOST: db
+      PGUSER: astrohaze
+      PGPASSWORD: ${POSTGRES_PASSWORD:-astrohaze}
+      PGDATABASE: astrohaze
+      # Plain HTTP unless you say otherwise. Set FORCE_SSL=true in .env once a proxy serves HTTPS.
+      FORCE_SSL: ${FORCE_SSL:-false}
+    # Lets the app reach a mail server on this machine as host.docker.internal (see SMTP_ADDRESS).
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # Holds the generated SECRET_KEY_BASE, so sign-ins survive restarts and updates.
+      - storage:/rails/storage
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_USER: astrohaze
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-astrohaze}
+      POSTGRES_DB: astrohaze
+    volumes:
+      # Not called pgdata: older checkouts of compose.dev.yml left a volume astrohaze_pgdata behind,
+      # made with other database credentials, which this setup would otherwise pick up.
+      - postgres:/var/lib/postgresql/data
+    # Healthy once Postgres accepts connections over TCP, the way web connects. Asked without -h, it
+    # would answer through the socket during the first start, while a temporary server that takes
+    # no TCP connections creates the database, and web would start too early.
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "astrohaze", "-d", "astrohaze"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      # The first start (creating the database) can take a while on an SD card or a slow disk.
+      start_period: 60s
+
+  # Optional: a local AI model. Only started with --profile ollama.
+  ollama:
+    profiles: ["ollama"]
+    image: ollama/ollama
+    restart: unless-stopped
+    logging: *logging
+    volumes:
+      - ollama:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+
+  # Downloads the model once, then exits. Waits for the server, and tries again up to five times if
+  # the download fails (a misspelt OLLAMA_MODEL fails every time; `docker compose logs ollama-pull`).
+  ollama-pull:
+    profiles: ["ollama"]
+    image: ollama/ollama
+    restart: on-failure:5
+    logging: *logging
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      OLLAMA_HOST: ollama:11434
+    entrypoint: ["ollama", "pull", "${OLLAMA_MODEL:-llama3.2}"]
+
+volumes:
+  storage:
+  postgres:
+  ollama:

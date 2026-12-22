@@ -34,8 +34,14 @@ port ENV.fetch("PORT", 3000)
 # Allow puma to be restarted by `bin/rails restart` command.
 plugin :tmp_restart
 
-# Run the Solid Queue supervisor inside of Puma for single-server deployments.
-plugin :solid_queue if ENV["SOLID_QUEUE_IN_PUMA"]
+# Run background jobs inside Puma, so one container is the whole app (the Dockerfile sets
+# SOLID_QUEUE_IN_PUMA). As threads of the Puma process, not as four forked processes: measured on the
+# image, that is about 120 MB instead of 260 MB, which counts on a small machine. The jobs then share
+# Puma's database connection pool, which config/database.yml sizes for it.
+if ENV["SOLID_QUEUE_IN_PUMA"]
+  plugin :solid_queue
+  solid_queue_mode :async
+end
 
 # Specify the PID file. Defaults to tmp/pids/server.pid in development.
 # In other environments, only set the PID file if requested.

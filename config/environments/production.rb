@@ -3,6 +3,13 @@ require "active_support/core_ext/integer/time"
 Rails.application.configure do
   # Settings specified here will take precedence over those in config/application.rb.
 
+  # Without a SECRET_KEY_BASE in the environment, use the one bin/docker-entrypoint generated.
+  secret_key_base_file = ENV["SECRET_KEY_BASE_FILE"].presence || Rails.root.join("storage/secret_key_base")
+  secret_key_base_from_file = File.read(secret_key_base_file).strip if File.exist?(secret_key_base_file)
+  if ENV["SECRET_KEY_BASE"].blank? && secret_key_base_from_file.present?
+    config.secret_key_base = secret_key_base_from_file
+  end
+
   # Code is not reloaded between requests.
   config.enable_reloading = false
 
@@ -24,14 +31,21 @@ Rails.application.configure do
   # Store uploaded files on the local file system (see config/storage.yml for options).
   config.active_storage.service = :local
 
-  # Assume all access to the app is happening through a SSL-terminating reverse proxy.
-  # config.assume_ssl = true
+  # HTTPS is expected unless FORCE_SSL=false: every request is assumed to have arrived through a
+  # reverse proxy that ends TLS, cookies are marked secure and browsers are told to use HTTPS only.
+  # Over plain HTTP that breaks sign-in, because the browser drops the secure cookie. So set
+  # FORCE_SSL=false to serve plain HTTP, for example on a home network without a proxy.
+  config.assume_ssl = config.force_ssl = EnvFlag.fetch("FORCE_SSL", default: true)
 
-  # Force all access to the app over SSL, use Strict-Transport-Security, and use secure cookies.
-  # config.force_ssl = true
+  # Browsers that saw the site over HTTPS use only HTTPS for its host name for the next two years
+  # (HSTS). Rails would extend that to every subdomain of the host, which may well serve other things
+  # over plain HTTP, so it is limited to the host itself. Nothing is ever redirected to HTTPS: with
+  # assume_ssl every request already counts as HTTPS, so the health check on /up keeps working.
+  config.ssl_options = { hsts: { subdomains: false } }
 
-  # Skip http-to-https redirect for the default health check endpoint.
-  # config.ssl_options = { redirect: { exclude: ->(request) { request.path == "/up" } } }
+  # Only Thruster, Docker's networks and TRUSTED_PROXIES may say who the visitor is (see
+  # lib/trusted_proxies.rb), so nobody can pick their own address to get past the rate limits.
+  config.action_dispatch.trusted_proxies = TrustedProxies.fetch
 
   # Log to STDOUT with the current request id as a default log tag.
   config.log_tags = [ :request_id ]
@@ -51,23 +65,20 @@ Rails.application.configure do
 
   # Replace the default in-process and non-durable queuing backend for Active Job.
   config.active_job.queue_adapter = :solid_queue
-  config.solid_queue.connects_to = { database: { writing: :queue } }
 
-  # Ignore bad email addresses and do not raise email delivery errors.
-  # Set this to true and configure the email server for immediate delivery to raise delivery errors.
-  # config.action_mailer.raise_delivery_errors = false
+  # Links in mails point at APP_HOST, never at the host a request came in on.
+  config.action_mailer.default_url_options = { host: MailSettings.host, protocol: config.force_ssl ? "https" : "http" }
 
-  # Set host to be used by links generated in mailer templates.
-  config.action_mailer.default_url_options = { host: "example.com" }
-
-  # Specify outgoing SMTP server. Remember to add smtp/* credentials via bin/rails credentials:edit.
-  # config.action_mailer.smtp_settings = {
-  #   user_name: Rails.application.credentials.dig(:smtp, :user_name),
-  #   password: Rails.application.credentials.dig(:smtp, :password),
-  #   address: "smtp.example.com",
-  #   port: 587,
-  #   authentication: :plain
-  # }
+  # Mail is optional (see lib/mail_settings.rb). With SMTP_ADDRESS set, mails go out through that
+  # server and a failed delivery is an error, so it shows up in the log instead of passing silently.
+  # Without it nothing is sent, and the password reset pages are switched off.
+  if MailSettings.configured?
+    config.action_mailer.delivery_method = :smtp
+    config.action_mailer.smtp_settings = MailSettings.smtp
+    config.action_mailer.raise_delivery_errors = true
+  else
+    config.action_mailer.perform_deliveries = false
+  end
 
   # Enable locale fallbacks for I18n (makes lookups for any locale fall back to
   # the I18n.default_locale when a translation cannot be found).

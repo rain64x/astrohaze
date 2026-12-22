@@ -17,7 +17,10 @@ default: &default
   encoding: unicode
   # For details on connection pooling, see Rails configuration guide
   # https://guides.rubyonrails.org/configuring.html#database-pooling
-  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+  # One connection per Puma thread (RAILS_MAX_THREADS, 3 by default, see config/puma.rb), plus 10 for
+  # the background jobs that run in the same process: 3 job threads, their polling and heartbeats,
+  # the dispatcher and the scheduler. Connections are only opened when needed.
+  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS", 3).to_i + 10 %>
 
 
 development:
@@ -85,20 +88,8 @@ test:
 # for a full overview on how database connection configuration can be specified.
 #
 production:
-  primary: &primary_production
-    <<: *default
-    database: astrohaze_production
-    username: astrohaze
-    password: <%= ENV["ASTROHAZE_DATABASE_PASSWORD"] %>
-  cache:
-    <<: *primary_production
-    database: astrohaze_production_cache
-    migrations_paths: db/cache_migrate
-  queue:
-    <<: *primary_production
-    database: astrohaze_production_queue
-    migrations_paths: db/queue_migrate
-  cable:
-    <<: *primary_production
-    database: astrohaze_production_cable
-    migrations_paths: db/cable_migrate
+  <<: *default
+  # One database holds the app's tables and those of Solid Queue, Solid Cache and Solid Cable.
+  # The connection comes from DATABASE_URL, or from libpq's PGHOST, PGUSER, PGPASSWORD and
+  # PGDATABASE (docker-compose.yml uses those).
+  database: <%= ENV["PGDATABASE"].presence || "astrohaze_production" %>
