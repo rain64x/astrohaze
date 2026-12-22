@@ -5,8 +5,9 @@ Rails.application.configure do
 
   # Without a SECRET_KEY_BASE in the environment, use the one bin/docker-entrypoint generated.
   secret_key_base_file = ENV["SECRET_KEY_BASE_FILE"].presence || Rails.root.join("storage/secret_key_base")
-  if ENV["SECRET_KEY_BASE"].blank? && File.exist?(secret_key_base_file)
-    config.secret_key_base = File.read(secret_key_base_file).strip
+  secret_key_base_from_file = File.read(secret_key_base_file).strip if File.exist?(secret_key_base_file)
+  if ENV["SECRET_KEY_BASE"].blank? && secret_key_base_from_file.present?
+    config.secret_key_base = secret_key_base_from_file
   end
 
   # Code is not reloaded between requests.
