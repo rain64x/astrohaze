@@ -1,0 +1,149 @@
+require "monitor"
+
+# Ruby bindings for the vendored Swiss Ephemeris (vendor/swisseph), loaded through FFI.
+#
+# The C library keeps global state: the ephemeris path, the sidereal mode and its open data files. It
+# is built with -DTLSOFF (see lib/tasks/swisseph.rake) so that state is shared by the whole process,
+# and every method here runs inside one lock. Calls that depend on the sidereal mode set it themselves
+# inside that lock, so no caller relies on state another thread may have changed.
+module SwissEphemeris
+  ROOT = File.expand_path("..", __dir__)
+  BUILD_PATH = File.join(ROOT, "tmp/swisseph/libswe.so")
+  # Swiss Ephemeris' own SE_EPHE_PATH environment variable, when set, takes precedence over this.
+  EPHE_PATH = File.join(ROOT, "vendor/ephe")
+
+  SUN = 0
+  MOON = 1
+  MERCURY = 2
+  VENUS = 3
+  MARS = 4
+  JUPITER = 5
+  SATURN = 6
+  MEAN_NODE = 10
+  TRUE_NODE = 11
+
+  SEFLG_SWIEPH = 2
+  SEFLG_MOSEPH = 4
+  SEFLG_SPEED = 256
+  SEFLG_SIDEREAL = 64 * 1024
+  GREGORIAN = 1
+
+  SIDEREAL_MODES = { lahiri: 1 }.freeze
+
+  class Error < StandardError; end
+  class LibraryNotFound < Error; end
+
+  # One body's position. Longitudes and latitudes are in degrees, distance in AU, speeds per day.
+  Position = Data.define(:longitude, :latitude, :distance, :longitude_speed, :latitude_speed, :distance_speed, :flags) do
+    def retrograde? = longitude_speed.negative?
+
+    # True when the date lies outside the vendored ephemeris files (1800-2400) and Swiss Ephemeris
+    # fell back to its less precise built-in Moshier ephemeris.
+    def moshier? = flags.anybits?(SEFLG_MOSEPH)
+  end
+
+  # cusps: houses 1 to 12. porphyry_fallback: the house system cannot be drawn at this latitude
+  # (Placidus and Koch fail inside the polar circles), so the cusps are Porphyry's; the ascendant and
+  # MC are still right.
+  Houses = Data.define(:ascendant, :mc, :cusps, :porphyry_fallback)
+
+  LOCK = Monitor.new
+  private_constant :LOCK
+
+  class << self
+    # The shared library to load: SWISSEPH_LIB, else the one `bin/rails swisseph:build` writes.
+    def library_path(env = ENV, build_path: BUILD_PATH)
+      path = env["SWISSEPH_LIB"].to_s
+      if path.empty?
+        return build_path if File.exist?(build_path)
+
+        raise LibraryNotFound, "Swiss Ephemeris library not found at #{build_path}. Build it with " \
+          "`bin/rails swisseph:build`, or set SWISSEPH_LIB to a libswe.so built from vendor/swisseph. " \
+          "In the dev container, rebuild the image: docker compose -f compose.dev.yml build web"
+      end
+      return path if File.exist?(path)
+
+      raise LibraryNotFound, "SWISSEPH_LIB is #{path}, but there is no file there. Build one with " \
+        "`bin/rails swisseph:build SWISSEPH_OUT=#{path}`."
+    end
+
+    # Runs the block holding the library's lock, with the ephemeris files ready. Nested calls are fine.
+    def synchronize
+      LOCK.synchronize do
+        prepare
+        yield
+      end
+    end
+
+    def version
+      synchronize { Native.swe_version(FFI::MemoryPointer.new(:char, 256)) }
+    end
+
+    # Julian Day (UT) of a Gregorian date; hour is the decimal hour in UT.
+    def julday(year, month, day, hour)
+      synchronize { Native.swe_julday(year, month, day, hour.to_f, GREGORIAN) }
+    end
+
+    # Position of a body at a Julian Day (UT). Tropical unless sidereal: names a SIDEREAL_MODES key.
+    def calc_ut(jd, body, sidereal: nil)
+      synchronize do
+        flags = SEFLG_SWIEPH | SEFLG_SPEED
+        flags |= SEFLG_SIDEREAL if use_sidereal_mode(sidereal)
+        xx = FFI::MemoryPointer.new(:double, 6)
+        serr = FFI::MemoryPointer.new(:char, 256)
+        result = Native.swe_calc_ut(jd.to_f, body, flags, xx, serr)
+        if result.negative?
+          message = serr.read_string
+          raise Error, message.empty? ? "swe_calc_ut failed for body #{body} at JD #{jd}" : message
+        end
+
+        longitude, latitude, distance, longitude_speed, latitude_speed, distance_speed = xx.read_array_of_double(6)
+        Position.new(longitude:, latitude:, distance:, longitude_speed:, latitude_speed:, distance_speed:, flags: result)
+      end
+    end
+
+    # Ascendant, MC and house cusps for a Julian Day (UT) and a place (degrees, north and east
+    # positive). system: Swiss Ephemeris' one-letter house system code, Placidus by default.
+    def houses(jd, latitude, longitude, system: "P", sidereal: nil)
+      raise ArgumentError, "house system must be one ASCII letter, got #{system.inspect}" unless system.to_s.match?(/\A[A-Za-z]\z/)
+
+      synchronize do
+        flags = use_sidereal_mode(sidereal) ? SEFLG_SIDEREAL : 0
+        cusps = FFI::MemoryPointer.new(:double, 37)
+        ascmc = FFI::MemoryPointer.new(:double, 10)
+        result = Native.swe_houses_ex(jd.to_f, flags, latitude.to_f, longitude.to_f, system.ord, cusps, ascmc)
+        ascendant, mc = ascmc.read_array_of_double(2)
+        Houses.new(ascendant:, mc:, cusps: cusps.read_array_of_double(13).drop(1), porphyry_fallback: result.negative?)
+      end
+    end
+
+    # The ayanamsa (degrees between the tropical and the sidereal zodiac) at a Julian Day (UT),
+    # without nutation.
+    def ayanamsa_ut(jd, mode: :lahiri)
+      synchronize do
+        use_sidereal_mode(mode)
+        Native.swe_get_ayanamsa_ut(jd.to_f)
+      end
+    end
+
+    private
+      # Points the library at the ephemeris files once per process. A forked child (parallel test
+      # workers, a clustered web server) inherits its parent's open data files and would share their
+      # read positions with it, so it closes them and opens its own.
+      def prepare
+        return if @prepared_pid == Process.pid
+
+        Native.swe_close if @prepared_pid
+        Native.swe_set_ephe_path(EPHE_PATH)
+        @prepared_pid = Process.pid
+      end
+
+      def use_sidereal_mode(name)
+        return false if name.nil?
+
+        mode = SIDEREAL_MODES.fetch(name) { raise ArgumentError, "unknown sidereal mode #{name.inspect}" }
+        Native.swe_set_sid_mode(mode, 0.0, 0.0)
+        true
+      end
+  end
+end

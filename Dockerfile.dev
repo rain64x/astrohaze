@@ -18,6 +18,15 @@ ENV BUNDLE_PATH=/bundle \
 # bin/dev starts the server and the Tailwind watcher with foreman.
 RUN gem install foreman --no-document
 
+# The Swiss Ephemeris library, compiled from vendor/swisseph. The source tree is mounted over
+# /astrohaze at run time, so the library is built from a copy and kept outside it. After the vendored
+# sources change, rebuild the image: docker compose -f compose.dev.yml build web
+ENV SWISSEPH_LIB=/usr/local/lib/libswe.so
+COPY vendor/swisseph /tmp/swisseph/vendor/swisseph
+COPY lib/tasks/swisseph.rake /tmp/swisseph/lib/tasks/swisseph.rake
+RUN rake -f /tmp/swisseph/lib/tasks/swisseph.rake swisseph:build SWISSEPH_OUT="$SWISSEPH_LIB" && \
+    rm -rf /tmp/swisseph
+
 # Created last, so nothing in the home directory is owned by root.
 RUN rm -rf /tmp/home && mkdir -p /bundle /tmp/home && chmod 1777 /bundle /tmp/home
 

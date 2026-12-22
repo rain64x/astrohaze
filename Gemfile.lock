@@ -114,6 +114,10 @@ GEM
     erubi (1.13.1)
     et-orbi (1.4.2)
       tzinfo
+    ffi (1.17.4-aarch64-linux-gnu)
+    ffi (1.17.4-aarch64-linux-musl)
+    ffi (1.17.4-x86_64-linux-gnu)
+    ffi (1.17.4-x86_64-linux-musl)
     fugit (1.14.0)
       et-orbi (~> 1.4)
       raabro (~> 1.4)
@@ -380,6 +384,7 @@ DEPENDENCIES
   bundler-audit
   capybara
   debug
+  ffi (~> 1.17)
   importmap-rails
   kamal
   pg (~> 1.1)

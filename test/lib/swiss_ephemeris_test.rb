@@ -1,0 +1,122 @@
+require "test_helper"
+
+class SwissEphemerisTest < ActiveSupport::TestCase
+  J2000 = 2451545.0 # 2000-01-01 12:00 UT
+  LAHIRI_J2000 = 23.857092
+  SUN_J2000 = 280.368919 # tropical, apparent
+
+  test "loads the vendored release" do
+    assert_match(/\A2\.10\./, SwissEphemeris.version)
+  end
+
+  test "julday gives the Julian Day of a Gregorian date in UT" do
+    assert_equal J2000, SwissEphemeris.julday(2000, 1, 1, 12)
+  end
+
+  test "the Sun at J2000 comes from the vendored ephemeris files" do
+    sun = SwissEphemeris.calc_ut(J2000, SwissEphemeris::SUN)
+
+    assert_in_delta SUN_J2000, sun.longitude, 0.0001
+    assert_in_delta 0.9833, sun.distance, 0.0001
+    assert_not sun.retrograde?
+    assert_not sun.moshier?, "expected the .se1 files in vendor/ephe to be found"
+  end
+
+  test "outside 1800-2400 it falls back to the Moshier ephemeris and says so" do
+    assert SwissEphemeris.calc_ut(SwissEphemeris.julday(1600, 1, 1, 0), SwissEphemeris::SUN).moshier?
+  end
+
+  test "sidereal positions use the Lahiri ayanamsa" do
+    ayanamsa = SwissEphemeris.ayanamsa_ut(J2000)
+    sidereal = SwissEphemeris.calc_ut(J2000, SwissEphemeris::SUN, sidereal: :lahiri)
+
+    assert_in_delta LAHIRI_J2000, ayanamsa, 0.0001
+    # The ayanamsa is given without nutation, the positions with it: they differ by under 0.005°.
+    assert_in_delta SUN_J2000 - ayanamsa, sidereal.longitude, 0.005
+  end
+
+  test "retrograde bodies have a negative speed" do
+    assert SwissEphemeris.calc_ut(J2000, SwissEphemeris::MEAN_NODE).retrograde?
+  end
+
+  test "houses give the ascendant, the MC and twelve cusps" do
+    houses = SwissEphemeris.houses(J2000, 28.61, 77.21) # New Delhi
+
+    assert_in_delta 100.190243, houses.ascendant, 0.0001
+    assert_equal 12, houses.cusps.size
+    assert_in_delta houses.ascendant, houses.cusps.first, 1e-9
+    assert_not houses.porphyry_fallback
+  end
+
+  test "inside the polar circle Placidus falls back to Porphyry and the ascendant is still given" do
+    houses = SwissEphemeris.houses(J2000, 69.65, 18.96) # Tromsø
+
+    assert houses.porphyry_fallback
+    assert_in_delta 299.082892, houses.ascendant, 0.0001
+  end
+
+  test "rejects unknown sidereal modes and house systems" do
+    assert_raises(ArgumentError) { SwissEphemeris.calc_ut(J2000, SwissEphemeris::SUN, sidereal: :raman) }
+    assert_raises(ArgumentError) { SwissEphemeris.houses(J2000, 0, 0, system: "PP") }
+  end
+
+  test "errors from the library are raised with its message" do
+    error = assert_raises(SwissEphemeris::Error) { SwissEphemeris.calc_ut(J2000, -5) }
+    assert_includes error.message, "illegal planet number -5"
+  end
+
+  test "the library keeps one state for every thread, so it was built with TLSOFF" do
+    SwissEphemeris.synchronize do
+      SwissEphemeris::Native.swe_set_sid_mode(SwissEphemeris::SIDEREAL_MODES[:lahiri], 0, 0)
+      Thread.new { SwissEphemeris::Native.swe_set_sid_mode(0, 0, 0) }.join # Fagan/Bradley
+
+      assert_in_delta 24.7403, SwissEphemeris::Native.swe_get_ayanamsa_ut(J2000), 0.0001,
+        "a sidereal mode set in another thread is not seen here: libswe was built without -DTLSOFF"
+    end
+  end
+
+  test "a sidereal position does not depend on the mode another caller left behind" do
+    expected = SwissEphemeris.calc_ut(J2000, SwissEphemeris::MOON, sidereal: :lahiri).longitude
+    SwissEphemeris.synchronize { SwissEphemeris::Native.swe_set_sid_mode(0, 0, 0) }
+
+    assert_equal expected, SwissEphemeris.calc_ut(J2000, SwissEphemeris::MOON, sidereal: :lahiri).longitude
+    assert_equal LAHIRI_J2000.round(4), SwissEphemeris.ayanamsa_ut(J2000).round(4)
+  end
+
+  test "threads calling at once get the same results as one thread" do
+    jds = Array.new(50) { |i| J2000 + (i * 37.3) }
+    calculate = lambda do |jd, i|
+      sidereal = i.even? ? :lahiri : nil
+      SwissEphemeris.calc_ut(jd, SwissEphemeris::MOON, sidereal:).longitude
+    end
+    expected = jds.each_with_index.map(&calculate)
+
+    results = Array.new(4) do
+      Thread.new do
+        jds.each_with_index.map do |jd, i|
+          SwissEphemeris.synchronize { SwissEphemeris::Native.swe_set_sid_mode(0, 0, 0) } if i % 7 == 0
+          calculate.call(jd, i)
+        end
+      end
+    end.map(&:value)
+
+    results.each { |result| assert_equal expected, result }
+  end
+
+  test "a missing library is reported with how to build it" do
+    error = assert_raises(SwissEphemeris::LibraryNotFound) do
+      SwissEphemeris.library_path({}, build_path: "/nonexistent/libswe.so")
+    end
+    assert_includes error.message, "/nonexistent/libswe.so"
+    assert_includes error.message, "bin/rails swisseph:build"
+
+    error = assert_raises(SwissEphemeris::LibraryNotFound) do
+      SwissEphemeris.library_path({ "SWISSEPH_LIB" => "/nonexistent/other.so" })
+    end
+    assert_includes error.message, "SWISSEPH_LIB is /nonexistent/other.so"
+  end
+
+  test "SWISSEPH_LIB wins over the default build" do
+    assert_equal __FILE__, SwissEphemeris.library_path({ "SWISSEPH_LIB" => __FILE__ }, build_path: "/nonexistent/libswe.so")
+  end
+end
