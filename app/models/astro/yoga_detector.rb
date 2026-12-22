@@ -2,7 +2,8 @@ module Astro
   # Finds the yogas (planetary combinations) in a rasi chart. Ported 1:1 from yoga_detector.py on main:
   # the same seven families, rules, texts and order, so the results match the golden fixtures. The old
   # simplifications are kept (Raja yoga ignores the Sun and Moon as lords; Neecha Bhanga only checks the
-  # dispositor's kendra from the ascendant), and so are its bugs until their own fix commits.
+  # dispositor's kendra from the ascendant). Its bugs are fixed in their own commits: the Budhaditya
+  # combustion check now measures the short way round, like every other orb.
   class YogaDetector
     KENDRA_HOUSES = [ 1, 4, 7, 10 ].freeze
     TRIKONA_HOUSES = [ 1, 5, 9 ].freeze
@@ -124,12 +125,12 @@ module Astro
         end
       end
 
-      # The Sun and Mercury within 15°; weak when Mercury is combust. Ported as-is: the combustion check
-      # does not wrap around 0° (Sun at 359°, Mercury at 1° is not combust); M4-08 fixes that.
+      # The Sun and Mercury within 15°; weak when Mercury is combust, within 3° of the Sun. (The old code
+      # measured that 3° without wrapping round 0°, so Sun at 359° and Mercury at 1° was not combust.)
       def budhaditya_yogas
         return [] unless conjunct?("Sun", "Mercury", BUDHADITYA_ORB)
 
-        combust = (planets.fetch("Sun").longitude - planets.fetch("Mercury").longitude).abs < COMBUST_ORB
+        combust = separation("Sun", "Mercury") < COMBUST_ORB
         effects = "Intelligence, learning, communication skills"
         effects += ", but Mercury is combust (weakened)" if combust
         [ Yoga.new(name: "Budhaditya Yoga", type: "Intelligence",
@@ -152,11 +153,14 @@ module Astro
         numbers.map { |number| [ Constants::SIGN_LORDS.fetch(houses.fetch(number - 1).sign), number ] }
       end
 
-      # Within orb, measured the short way round the zodiac.
       def conjunct?(planet1, planet2, orb = CONJUNCTION_ORB)
+        separation(planet1, planet2) <= orb
+      end
+
+      # Degrees between two planets, measured the short way round the zodiac (0 to 180).
+      def separation(planet1, planet2)
         difference = (planets.fetch(planet1).longitude - planets.fetch(planet2).longitude).abs
-        difference = 360 - difference if difference > 180
-        difference <= orb
+        difference > 180 ? 360 - difference : difference
       end
   end
 end
