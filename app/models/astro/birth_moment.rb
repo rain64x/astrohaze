@@ -31,9 +31,15 @@ module Astro
       (local_time - utc).to_i
     end
 
-    # Julian Day (UT), with the hour arithmetic of the old code, so the golden fixtures' JDs match exactly.
-    def julian_day
+    # The Julian Day (UT) of a Time, with the hour arithmetic of the old code, so the golden fixtures' JDs
+    # match exactly. Fractions of a second are dropped.
+    def self.julian_day(time)
+      utc = time.getutc
       SwissEphemeris.julday(utc.year, utc.month, utc.day, utc.hour + (utc.min / 60.0) + (utc.sec / 3600.0))
+    end
+
+    def julian_day
+      self.class.julian_day(utc)
     end
 
     private
